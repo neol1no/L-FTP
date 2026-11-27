@@ -22,6 +22,7 @@ const MAX_REPLY_LENGTH: usize = 200;
 /// only failures that make us try an older alternative such as PASV or LIST.
 const UNSUPPORTED_COMMAND_CODES: [u32; 4] = [500, 501, 502, 522];
 
+#[derive(Clone)]
 pub struct ConnectParams {
     pub host: String,
     pub port: u16,
@@ -40,7 +41,7 @@ pub struct Directory {
 }
 
 pub struct FtpSession {
-    stream: AsyncRustlsFtpStream,
+    pub(super) stream: AsyncRustlsFtpStream,
     mode: Mode,
     use_mlsd: bool,
 }
@@ -54,14 +55,14 @@ fn reply_text(response: &suppaftp::types::Response) -> String {
     format!("{} {}", response.status.code(), text.trim())
 }
 
-fn reply_code(error: &FtpError) -> Option<u32> {
+pub(super) fn reply_code(error: &FtpError) -> Option<u32> {
     match error {
         FtpError::UnexpectedResponse(response) => Some(response.status.code()),
         _ => None,
     }
 }
 
-fn is_unsupported(error: &FtpError) -> bool {
+pub(super) fn is_unsupported(error: &FtpError) -> bool {
     reply_code(error).is_some_and(|code| UNSUPPORTED_COMMAND_CODES.contains(&code))
 }
 
