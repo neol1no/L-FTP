@@ -1,0 +1,13 @@
+type=file;size=1; ../../../Windows/System32/drivers/etc/hosts
+type=file;size=1; ..\..\evil.dll
+type=file;size=1; sub/dir/file.txt
+type=file;size=1; C:\Windows\win.ini
+type=file;size=1; CON
+type=file;size=1; aux.txt
+type=file;size=1; NUL.log
+type=file;size=1; stream:hidden
+type=file;size=1; trailing.
+type=file;size=1; has"quote
+type=file;size=1; bell
+type=file;size=1; legit file.txt
+type=dir; legit-folder
