@@ -152,11 +152,12 @@ pub async fn connect(
         start_folder: server.start_folder.clone(),
     };
 
-    let mut session = FtpSession::connect(params).await?;
+    let params = Arc::new(params);
+    let mut session = FtpSession::connect((*params).clone()).await?;
     let latency = session.ping().await.ok();
     let directory = with_timeout(session.list_directory(None)).await?;
 
-    let handle = Arc::new(SessionHandle::new(session));
+    let handle = Arc::new(SessionHandle::new(session, params));
     let session_id = state.add_session(Arc::clone(&handle));
     handle.set_keepalive(spawn_keepalive(app, session_id.clone()));
 

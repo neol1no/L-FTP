@@ -5,20 +5,25 @@ use std::sync::{Arc, Mutex};
 use tauri::async_runtime::JoinHandle;
 
 use crate::error::AppError;
-use crate::ftp::session::FtpSession;
+use crate::ftp::session::{ConnectParams, FtpSession};
 use crate::servers::store::ServerStore;
 use crate::servers::trust::TrustStore;
+use crate::transfers::engine::TransferEngine;
+use crate::transfers::plan::Plan;
 
 /// One open connection and the task that keeps it alive.
 pub struct SessionHandle {
     pub session: tokio::sync::Mutex<FtpSession>,
+    /// What transfers need to open their own connections to the same server.
+    pub params: Arc<ConnectParams>,
     keepalive: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl SessionHandle {
-    pub fn new(session: FtpSession) -> Self {
+    pub fn new(session: FtpSession, params: Arc<ConnectParams>) -> Self {
         Self {
             session: tokio::sync::Mutex::new(session),
+            params,
             keepalive: Mutex::new(None),
         }
     }
@@ -41,12 +46,16 @@ impl SessionHandle {
 pub struct AppState {
     pub servers: ServerStore,
     pub trust: TrustStore,
+    pub engine: TransferEngine,
+    plans: Mutex<HashMap<String, Plan>>,
     sessions: Mutex<HashMap<String, Arc<SessionHandle>>>,
 }
 
 impl AppState {
-    pub fn new(config_folder: PathBuf) -> Self {
+    pub fn new(config_folder: PathBuf, engine: TransferEngine) -> Self {
         Self {
+            engine,
+            plans: Mutex::new(HashMap::new()),
             servers: ServerStore::new(config_folder.join("servers.json")),
             trust: TrustStore::new(config_folder.join("trusted_certificates.json")),
             sessions: Mutex::new(HashMap::new()),
@@ -71,5 +80,17 @@ impl AppState {
 
     pub fn remove_session(&self, id: &str) -> Option<Arc<SessionHandle>> {
         self.sessions.lock().ok()?.remove(id)
+    }
+
+    pub fn store_plan(&self, plan: Plan) -> String {
+        let id = uuid::Uuid::new_v4().to_string();
+        if let Ok(mut plans) = self.plans.lock() {
+            plans.insert(id.clone(), plan);
+        }
+        id
+    }
+
+    pub fn take_plan(&self, id: &str) -> Option<Plan> {
+        self.plans.lock().ok()?.remove(id)
     }
 }

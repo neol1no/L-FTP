@@ -5,17 +5,27 @@ pub mod ftp;
 pub mod local;
 pub mod servers;
 mod state;
+mod transfer_commands;
 pub mod transfers;
 mod window;
 
+use std::sync::Arc;
+
 use tauri::Manager;
+use transfers::engine::TransferEngine;
+
+const DEFAULT_CONCURRENT_TRANSFERS: usize = 2;
 
 /// Starts the Tauri application and blocks until the last window closes.
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             let config_folder = app.path().app_config_dir()?;
-            app.manage(state::AppState::new(config_folder));
+            let events = Arc::new(transfer_commands::WindowEvents {
+                app: app.handle().clone(),
+            });
+            let engine = TransferEngine::new(events, DEFAULT_CONCURRENT_TRANSFERS);
+            app.manage(state::AppState::new(config_folder, engine));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -31,6 +41,17 @@ pub fn run() {
             commands::disconnect,
             commands::list_remote,
             commands::list_local,
+            transfer_commands::plan_transfer,
+            transfer_commands::start_transfer_plan,
+            transfer_commands::discard_transfer_plan,
+            transfer_commands::list_transfers,
+            transfer_commands::pause_transfer,
+            transfer_commands::resume_transfer,
+            transfer_commands::cancel_transfer,
+            transfer_commands::retry_transfer,
+            transfer_commands::pause_all_transfers,
+            transfer_commands::resume_all_transfers,
+            transfer_commands::clear_finished_transfers,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
