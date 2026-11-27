@@ -1,0 +1,238 @@
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use suppaftp::tokio::{AsyncRustlsConnector, AsyncRustlsFtpStream};
+use suppaftp::types::FileType;
+use suppaftp::{FtpError, Mode};
+use tokio::net::lookup_host;
+use tokio::time::timeout;
+
+use super::listing::{parse_listing, ListFormat, Listing};
+use super::tls::{client_config, RejectedCertificate, TlsTarget};
+use super::validate::{sanitize_display, validate_command_argument};
+use crate::error::AppError;
+use crate::servers::model::Encryption;
+
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+const MAX_REPLY_LENGTH: usize = 200;
+
+/// Reply codes a server uses to say it does not know a command. They are the
+/// only failures that make us try an older alternative such as PASV or LIST.
+const UNSUPPORTED_COMMAND_CODES: [u32; 4] = [500, 501, 502, 522];
+
+pub struct ConnectParams {
+    pub host: String,
+    pub port: u16,
+    pub user: String,
+    pub password: String,
+    pub encryption: Encryption,
+    pub pinned_fingerprint: Option<String>,
+    pub start_folder: String,
+}
+
+pub struct Directory {
+    pub path: String,
+    pub listing: Listing,
+}
+
+pub struct FtpSession {
+    stream: AsyncRustlsFtpStream,
+    mode: Mode,
+    use_mlsd: bool,
+}
+
+fn reply_text(response: &suppaftp::types::Response) -> String {
+    let body = String::from_utf8_lossy(&response.body);
+    let text: String = sanitize_display(&body)
+        .chars()
+        .take(MAX_REPLY_LENGTH)
+        .collect();
+    format!("{} {}", response.status.code(), text.trim())
+}
+
+fn reply_code(error: &FtpError) -> Option<u32> {
+    match error {
+        FtpError::UnexpectedResponse(response) => Some(response.status.code()),
+        _ => None,
+    }
+}
+
+fn is_unsupported(error: &FtpError) -> bool {
+    reply_code(error).is_some_and(|code| UNSUPPORTED_COMMAND_CODES.contains(&code))
+}
+
+/// Turns a library error into a message for the user.
+pub fn map_ftp_error(error: FtpError) -> AppError {
+    match error {
+        FtpError::UnexpectedResponse(response) => AppError::ServerReply(reply_text(&response)),
+        FtpError::ConnectionError(io) => AppError::Network(sanitize_display(&io.to_string())),
+        FtpError::SecureError(message) => AppError::Tls(sanitize_display(&message)),
+        FtpError::BadResponse => AppError::Network("The server sent an invalid reply.".into()),
+        other => AppError::Network(sanitize_display(&other.to_string())),
+    }
+}
+
+async fn open_control_connection(host: &str, port: u16) -> Result<AsyncRustlsFtpStream, AppError> {
+    let unreachable = || AppError::Unreachable {
+        host: host.to_string(),
+        port,
+    };
+    let address = lookup_host((host, port))
+        .await
+        .map_err(|_| unreachable())?
+        .next()
+        .ok_or_else(unreachable)?;
+    match timeout(
+        CONNECT_TIMEOUT,
+        AsyncRustlsFtpStream::connect_timeout(address, CONNECT_TIMEOUT),
+    )
+    .await
+    {
+        Ok(Ok(stream)) => Ok(stream),
+        Ok(Err(FtpError::ConnectionError(_))) | Err(_) => Err(unreachable()),
+        Ok(Err(other)) => Err(map_ftp_error(other)),
+    }
+}
+
+async fn secure(
+    stream: AsyncRustlsFtpStream,
+    params: &ConnectParams,
+) -> Result<AsyncRustlsFtpStream, AppError> {
+    let rejected = RejectedCertificate::default();
+    let config = client_config(
+        TlsTarget {
+            host: &params.host,
+            port: params.port,
+            pinned_fingerprint: params.pinned_fingerprint.clone(),
+        },
+        Arc::clone(&rejected),
+    )?;
+    let connector = AsyncRustlsConnector::from(tokio_rustls::TlsConnector::from(config));
+    match stream.into_secure(connector, &params.host).await {
+        Ok(secured) => Ok(secured),
+        Err(error) => {
+            let recorded = rejected.lock().ok().and_then(|slot| slot.clone());
+            if let Some(info) = recorded {
+                return Err(AppError::UntrustedCertificate(Box::new(info)));
+            }
+            if reply_code(&error).is_some() {
+                return Err(AppError::EncryptionUnsupported);
+            }
+            Err(map_ftp_error(error))
+        }
+    }
+}
+
+impl FtpSession {
+    pub async fn connect(params: ConnectParams) -> Result<Self, AppError> {
+        let mut stream = open_control_connection(&params.host, params.port).await?;
+        if params.encryption == Encryption::Ftps {
+            stream = secure(stream, &params).await?;
+        }
+        stream.set_mode(Mode::ExtendedPassive);
+        // Some servers behind NAT advertise a private address in PASV replies.
+        // Using the control connection's address also stops a hostile server
+        // from steering our data connection to another host.
+        stream.set_passive_nat_workaround(true);
+
+        stream
+            .login(params.user.as_str(), params.password.as_str())
+            .await
+            .map_err(|error| match reply_code(&error) {
+                Some(530 | 331 | 332) => AppError::LoginFailed,
+                _ => map_ftp_error(error),
+            })?;
+        stream
+            .transfer_type(FileType::Binary)
+            .await
+            .map_err(map_ftp_error)?;
+
+        let use_mlsd = stream
+            .feat()
+            .await
+            .map(|features| features.contains_key("MLST"))
+            .unwrap_or(false);
+
+        let mut session = Self {
+            stream,
+            mode: Mode::ExtendedPassive,
+            use_mlsd,
+        };
+        if !params.start_folder.trim().is_empty() {
+            // A missing start folder is not fatal; the home folder is used.
+            let _ = session.change_directory(&params.start_folder).await;
+        }
+        Ok(session)
+    }
+
+    pub async fn change_directory(&mut self, path: &str) -> Result<(), AppError> {
+        validate_command_argument(path)
+            .map_err(|_| AppError::InvalidInput("That folder name is not allowed.".into()))?;
+        self.stream.cwd(path).await.map_err(map_ftp_error)
+    }
+
+    pub async fn working_directory(&mut self) -> Result<String, AppError> {
+        let path = self.stream.pwd().await.map_err(map_ftp_error)?;
+        Ok(sanitize_display(&path))
+    }
+
+    /// Lists a folder, moving into it first when a path is given. If the move
+    /// fails the session stays where it was.
+    pub async fn list_directory(&mut self, path: Option<&str>) -> Result<Directory, AppError> {
+        if let Some(path) = path {
+            self.change_directory(path).await?;
+        }
+        let lines = self.list_lines().await?;
+        let format = if self.use_mlsd {
+            ListFormat::Mlsd
+        } else {
+            ListFormat::List
+        };
+        Ok(Directory {
+            path: self.working_directory().await?,
+            listing: parse_listing(&lines, format),
+        })
+    }
+
+    async fn list_lines(&mut self) -> Result<Vec<String>, AppError> {
+        loop {
+            let result = if self.use_mlsd {
+                self.stream.mlsd(None).await
+            } else {
+                self.stream.list(None).await
+            };
+            match result {
+                Err(error) if is_unsupported(&error) && self.fall_back() => {}
+                other => return other.map_err(map_ftp_error),
+            }
+        }
+    }
+
+    /// Steps down to the next older way of doing something: PASV instead of
+    /// EPSV first, then LIST instead of MLSD. A refused data command does not
+    /// say which of the two it disliked, so the data mode is tried first.
+    /// Returns false when nothing is left to try.
+    fn fall_back(&mut self) -> bool {
+        if self.mode == Mode::ExtendedPassive {
+            self.mode = Mode::Passive;
+            self.stream.set_mode(Mode::Passive);
+            return true;
+        }
+        if self.use_mlsd {
+            self.use_mlsd = false;
+            return true;
+        }
+        false
+    }
+
+    /// Round-trip time of a NOOP, which also keeps the connection alive.
+    pub async fn ping(&mut self) -> Result<Duration, AppError> {
+        let started = Instant::now();
+        self.stream.noop().await.map_err(map_ftp_error)?;
+        Ok(started.elapsed())
+    }
+
+    pub async fn disconnect(&mut self) {
+        let _ = self.stream.quit().await;
+    }
+}
