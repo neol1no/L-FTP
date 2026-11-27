@@ -15,7 +15,7 @@ interface TitleBarProps {
   onSelectServer: (serverId: string) => void;
   onCloseServer: (serverId: string) => void;
   onSelectTerminal: () => void;
-  onNewConnection: () => void;
+  onNewConnection?: () => void;
 }
 
 function startDragOnEmptyArea(event: PointerEvent<HTMLElement>) {
