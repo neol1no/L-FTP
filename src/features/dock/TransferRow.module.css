@@ -1,0 +1,48 @@
+.row {
+  height: 36px;
+  flex: none;
+  display: grid;
+  grid-template-columns: 16px 150px 190px minmax(0, 1fr) 120px 80px 28px;
+  gap: 14px;
+  align-items: center;
+  padding: 0 12px 0 18px;
+}
+
+.direction {
+  display: flex;
+  color: var(--color-accent);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+
+.muted,
+.figure {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.figure {
+  text-align: right;
+}
+
+.track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-segment-active);
+}
+
+.fill {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-accent);
+}
+
+.row[data-status="failed"] .fill {
+  background: var(--color-warning);
+}
