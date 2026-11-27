@@ -64,6 +64,50 @@ export interface CertificateInfo {
   reason: string;
 }
 
+export type TransferDirection = "upload" | "download";
+export type TransferStatus =
+  "queued" | "active" | "paused" | "done" | "failed" | "cancelled";
+
+export interface TransferInfo {
+  id: number;
+  sessionId: string;
+  direction: TransferDirection;
+  name: string;
+  destination: string;
+  bytesDone: number;
+  bytesTotal: number;
+  bytesPerSecond: number;
+  status: TransferStatus;
+  error: string | null;
+}
+
+export interface ProgressUpdate {
+  id: number;
+  bytesDone: number;
+  bytesPerSecond: number;
+}
+
+export interface EntrySpec {
+  name: string;
+  isDirectory: boolean;
+  size: number | null;
+}
+
+export type Resolution = "overwrite" | "skip" | "rename";
+
+export interface ConflictInfo {
+  path: string;
+  existingSize: number | null;
+  incomingSize: number;
+}
+
+export interface PlanSummary {
+  planId: string;
+  fileCount: number;
+  totalBytes: number;
+  conflicts: ConflictInfo[];
+}
+
 export type ErrorCode =
   | "unreachable"
   | "login_failed"
@@ -73,6 +117,7 @@ export type ErrorCode =
   | "session_not_found"
   | "server_reply"
   | "network"
+  | "size_mismatch"
   | "tls"
   | "storage"
   | "keychain"
@@ -148,6 +193,32 @@ export const api = {
     call<undefined>("disconnect", { sessionId }),
   listRemote: (sessionId: string, path: string | null) =>
     call<RemoteDirectory>("list_remote", { sessionId, path }),
+  planTransfer: (
+    sessionId: string,
+    direction: TransferDirection,
+    sourceFolder: string,
+    targetFolder: string,
+    entries: EntrySpec[],
+  ) =>
+    call<PlanSummary>("plan_transfer", {
+      sessionId,
+      direction,
+      sourceFolder,
+      targetFolder,
+      entries,
+    }),
+  startTransferPlan: (planId: string, resolutions: Resolution[]) =>
+    call<number[]>("start_transfer_plan", { planId, resolutions }),
+  discardTransferPlan: (planId: string) =>
+    call<undefined>("discard_transfer_plan", { planId }),
+  listTransfers: () => call<TransferInfo[]>("list_transfers"),
+  pauseTransfer: (id: number) => call<undefined>("pause_transfer", { id }),
+  resumeTransfer: (id: number) => call<undefined>("resume_transfer", { id }),
+  cancelTransfer: (id: number) => call<undefined>("cancel_transfer", { id }),
+  retryTransfer: (id: number) => call<undefined>("retry_transfer", { id }),
+  pauseAllTransfers: () => call<undefined>("pause_all_transfers"),
+  resumeAllTransfers: () => call<undefined>("resume_all_transfers"),
+  clearFinishedTransfers: () => call<undefined>("clear_finished_transfers"),
   listLocal: (path: string | null) =>
     call<LocalDirectory>("list_local", { path }),
 };
