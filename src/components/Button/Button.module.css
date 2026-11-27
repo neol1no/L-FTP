@@ -1,0 +1,34 @@
+.button {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radius-small);
+  box-shadow: inset 0 0 0 1px var(--color-raised-border);
+  font-weight: 500;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.button[data-variant="primary"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.button[data-variant="primary"]:hover:not(:disabled) {
+  background: var(--color-accent);
+  filter: brightness(1.1);
+}
+
+.button[data-variant="danger"] {
+  background: var(--color-warning-background);
+  color: var(--color-warning);
+  box-shadow: none;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
