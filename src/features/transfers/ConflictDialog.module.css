@@ -1,0 +1,43 @@
+.intro {
+  margin: 0 0 12px;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.name {
+  color: var(--color-text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.sizes {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 6px 12px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-row);
+  background: var(--color-background);
+}
+
+.sizes dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.sizes dd {
+  margin: 0;
+}
+
+.all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
