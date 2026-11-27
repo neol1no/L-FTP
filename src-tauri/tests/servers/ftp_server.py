@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 from pyftpdlib.authorizers import DummyAuthorizer
-from pyftpdlib.handlers import FTPHandler, TLS_FTPHandler
+from pyftpdlib.handlers import FTPHandler, TLS_FTPHandler, ThrottledDTPHandler
 from pyftpdlib.servers import FTPServer
 
 USER = "demo"
@@ -69,6 +69,8 @@ def main():
     parser.add_argument("--tls", action="store_true")
     parser.add_argument("--no-mlsd", action="store_true")
     parser.add_argument("--max-connections", type=int, default=256)
+    parser.add_argument("--no-rest", action="store_true")
+    parser.add_argument("--throttle", type=int, default=0, help="KB per second")
     arguments = parser.parse_args()
 
     authorizer = DummyAuthorizer()
@@ -91,6 +93,15 @@ def main():
             for name, spec in handler.proto_cmds.items()
             if name not in ("MLSD", "MLST")
         }
+
+    if arguments.no_rest:
+        handler.proto_cmds = {
+            name: spec for name, spec in handler.proto_cmds.items() if name != "REST"
+        }
+    if arguments.throttle and not arguments.tls:
+        ThrottledDTPHandler.read_limit = arguments.throttle * 1024
+        ThrottledDTPHandler.write_limit = arguments.throttle * 1024
+        handler.dtp_handler = ThrottledDTPHandler
 
     server = FTPServer(("127.0.0.1", 0), handler)
     server.max_cons = arguments.max_connections

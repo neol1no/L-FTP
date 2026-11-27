@@ -13,6 +13,8 @@ pub struct ServerOptions {
     pub tls: bool,
     pub no_mlsd: bool,
     pub max_connections: Option<u32>,
+    pub no_rest: bool,
+    pub throttle_kb_per_second: Option<u32>,
 }
 
 /// A throwaway pyftpdlib server rooted in a temporary folder.
@@ -56,6 +58,12 @@ impl TestServer {
         }
         if options.no_mlsd {
             command.arg("--no-mlsd");
+        }
+        if options.no_rest {
+            command.arg("--no-rest");
+        }
+        if let Some(rate) = options.throttle_kb_per_second {
+            command.arg("--throttle").arg(rate.to_string());
         }
         if let Some(limit) = options.max_connections {
             command.arg("--max-connections").arg(limit.to_string());
