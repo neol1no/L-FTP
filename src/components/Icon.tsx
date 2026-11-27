@@ -51,6 +51,11 @@ const ICONS = {
       </>
     ),
   },
+  warning: {
+    viewBox: 16,
+    strokeWidth: 1.6,
+    content: <path d="M8 2.5 14 13H2zM8 6.5v3M8 11.2v.1" />,
+  },
   "arrow-right": {
     viewBox: 16,
     strokeWidth: 1.8,
