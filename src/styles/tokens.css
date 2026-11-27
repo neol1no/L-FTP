@@ -1,0 +1,57 @@
+:root {
+  --color-background: #131218;
+  --color-panel: #1c1b24;
+  --color-terminal: #121117;
+  --color-border: #2c2a37;
+  --color-raised: #272532;
+  --color-raised-border: #3a3748;
+  --color-hover: #2b2937;
+  --color-segment-active: #302d3e;
+  --color-text: #ecebf3;
+  --color-text-muted: #a5a2b5;
+  --color-text-faint: #67637a;
+  --color-accent: #b8a9ff;
+  --color-on-accent: #17122e;
+  --color-row-selected: #37314f;
+  --color-row-selected-meta: #e2ddf7;
+  --color-success: #86e3bb;
+  --color-success-background: #17302a;
+  --color-warning: #ffb597;
+  --color-badge: #403a5c;
+  --color-status-online: #6fdcae;
+  --color-status-offline: #706c82;
+  --color-terminal-text: #dcd9e8;
+  --color-terminal-dim: #9490a8;
+
+  --badge-html-background: #43302a;
+  --badge-html-text: #ffb597;
+  --badge-css-background: #253650;
+  --badge-css-text: #9cc7ff;
+  --badge-script-background: #423a22;
+  --badge-script-text: #f2d675;
+  --badge-image-background: #213d36;
+  --badge-image-text: #86e3bb;
+  --badge-video-background: #43293a;
+  --badge-video-text: #ffa8d2;
+  --badge-other-background: #35333f;
+  --badge-other-text: #c9c6d6;
+
+  --font-ui: "Geist", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-size-ui: 13px;
+  --font-size-small: 12px;
+
+  --radius-panel: 12px;
+  --radius-row: 8px;
+  --radius-small: 7px;
+
+  --size-title-bar: 48px;
+  --size-toolbar: 48px;
+  --size-column-header: 30px;
+  --size-row: 34px;
+  --size-pane-footer: 40px;
+  --size-dock-tab-bar: 44px;
+  --size-gap: 8px;
+  --size-column-size: 72px;
+  --size-column-modified: 96px;
+}
