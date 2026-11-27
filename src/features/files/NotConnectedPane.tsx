@@ -20,6 +20,8 @@ export function NotConnectedPane({ onConnect }: NotConnectedPaneProps) {
       onRefresh={() => undefined}
       onBack={null}
       onUp={null}
+      onTransfer={() => undefined}
+      onFolderChange={() => undefined}
       blocked={{
         tone: "neutral",
         title: "Not connected",

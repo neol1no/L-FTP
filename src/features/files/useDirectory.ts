@@ -7,6 +7,8 @@ import {
   type LoadMode,
 } from "../../lib/directoryState";
 
+const RELOAD_DELAY_MS = 300;
+
 type Loader = (path: string | null) => Promise<DirectoryLocation>;
 
 function messageOf(error: unknown): string {
@@ -21,6 +23,7 @@ export function useDirectory(
   load: Loader,
   initial: DirectoryLocation | null,
   startPath: string | null,
+  refreshSignal: number,
 ) {
   const [state, dispatch] = useReducer(
     directoryReducer,
@@ -59,6 +62,24 @@ export function useDirectory(
   }, []);
 
   const currentPath = state.location?.path ?? startPath;
+  const currentPathRef = useRef(currentPath);
+  useEffect(() => {
+    currentPathRef.current = currentPath;
+  }, [currentPath]);
+
+  // Files arriving in the folder change what it contains. Waiting a moment
+  // lets a burst of finished transfers cause one reload.
+  useEffect(() => {
+    if (refreshSignal === 0) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      void run(currentPathRef.current, "refresh");
+    }, RELOAD_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [refreshSignal, run]);
   const previous = state.history.at(-1);
   const parent = state.location?.parent ?? null;
 

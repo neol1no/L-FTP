@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { IconName } from "../../components/Icon";
 import type { DirectoryState } from "../../lib/directoryState";
+import type { FileEntry } from "../../lib/fileEntry";
 import { describeTransfer, summarizePane } from "../../lib/paneSummary";
 import { baseName, joinPath } from "../../lib/remotePath";
 import {
@@ -39,6 +40,8 @@ interface FilePaneProps {
   onRefresh: () => void;
   onBack: (() => void) | null;
   onUp: (() => void) | null;
+  onTransfer: (entries: readonly FileEntry[]) => void;
+  onFolderChange: (path: string) => void;
   /** Replaces the rows when the pane cannot show a folder, such as when disconnected. */
   blocked?: BlockedState;
 }
@@ -59,6 +62,8 @@ export function FilePane({
   onRefresh,
   onBack,
   onUp,
+  onTransfer,
+  onFolderChange,
   blocked,
 }: FilePaneProps) {
   const [sortKey, setSortKey] = useState<SortKey>("name");
@@ -69,6 +74,13 @@ export function FilePane({
   });
 
   const { location } = state;
+  const folderPath = location?.path;
+
+  useEffect(() => {
+    if (folderPath !== undefined) {
+      onFolderChange(folderPath);
+    }
+  }, [folderPath, onFolderChange]);
   const entries = useMemo(() => location?.entries ?? [], [location]);
   const sorted = useMemo(
     () => sortEntries(entries, sortKey, direction),
@@ -189,6 +201,9 @@ export function FilePane({
             ? describeTransfer(transferVerb, selectedEntries)
             : null
         }
+        onTransfer={() => {
+          onTransfer(selectedEntries);
+        }}
         latencyMs={latencyMs}
       />
     </section>
