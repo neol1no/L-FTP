@@ -1,3 +1,6 @@
+//! Shared by several test crates, and each one uses only part of it.
+#![allow(dead_code)]
+
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
