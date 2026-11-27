@@ -23,6 +23,8 @@ pub enum AppError {
     ServerReply(String),
     #[error("Network error: {0}")]
     Network(String),
+    #[error("The file was not transferred completely. Try the transfer again.")]
+    SizeMismatch,
     #[error("Secure connection failed: {0}")]
     Tls(String),
     #[error("Could not read or write the saved settings: {0}")]
@@ -36,6 +38,17 @@ pub enum AppError {
 }
 
 impl AppError {
+    /// True when the server refused another connection because of its limit.
+    pub fn is_connection_limit(&self) -> bool {
+        match self {
+            Self::ServerReply(reply) => {
+                let lower = reply.to_ascii_lowercase();
+                reply.starts_with("421") || lower.contains("too many")
+            }
+            _ => false,
+        }
+    }
+
     fn code(&self) -> &'static str {
         match self {
             Self::Unreachable { .. } => "unreachable",
@@ -46,6 +59,7 @@ impl AppError {
             Self::SessionNotFound => "session_not_found",
             Self::ServerReply(_) => "server_reply",
             Self::Network(_) => "network",
+            Self::SizeMismatch => "size_mismatch",
             Self::Tls(_) => "tls",
             Self::Storage(_) => "storage",
             Self::Keychain(_) => "keychain",
@@ -99,6 +113,17 @@ mod tests {
         assert_eq!(json["code"], "untrusted_certificate");
         assert_eq!(json["certificate"]["fingerprintSha256"], "AA");
         assert_eq!(json["certificate"]["host"], "files.test");
+    }
+
+    #[test]
+    fn recognizes_a_server_connection_limit() {
+        assert!(AppError::ServerReply("421 Too many users".into()).is_connection_limit());
+        assert!(
+            AppError::ServerReply("530 Too many connections from your IP".into())
+                .is_connection_limit()
+        );
+        assert!(!AppError::ServerReply("550 No such file".into()).is_connection_limit());
+        assert!(!AppError::LoginFailed.is_connection_limit());
     }
 
     #[test]

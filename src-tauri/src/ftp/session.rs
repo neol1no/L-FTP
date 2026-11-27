@@ -62,6 +62,12 @@ pub(super) fn reply_code(error: &FtpError) -> Option<u32> {
     }
 }
 
+/// Some servers refuse extra logins with 530 and a message about connections.
+fn mentions_connection_limit(error: &FtpError) -> bool {
+    matches!(error, FtpError::UnexpectedResponse(response)
+        if String::from_utf8_lossy(&response.body).to_ascii_lowercase().contains("too many"))
+}
+
 pub(super) fn is_unsupported(error: &FtpError) -> bool {
     reply_code(error).is_some_and(|code| UNSUPPORTED_COMMAND_CODES.contains(&code))
 }
@@ -144,7 +150,9 @@ impl FtpSession {
             .login(params.user.as_str(), params.password.as_str())
             .await
             .map_err(|error| match reply_code(&error) {
-                Some(530 | 331 | 332) => AppError::LoginFailed,
+                Some(530 | 331 | 332) if !mentions_connection_limit(&error) => {
+                    AppError::LoginFailed
+                }
                 _ => map_ftp_error(error),
             })?;
         stream
