@@ -1,0 +1,10 @@
+.status {
+  margin: 12px 0 0;
+  color: var(--color-text-muted);
+}
+
+.error {
+  margin: 12px 0 0;
+  color: var(--color-warning);
+  line-height: 1.5;
+}
