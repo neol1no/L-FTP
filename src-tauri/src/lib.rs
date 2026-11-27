@@ -1,5 +1,6 @@
 pub mod error;
 pub mod ftp;
+pub mod servers;
 mod window;
 
 /// Starts the Tauri application and blocks until the last window closes.
