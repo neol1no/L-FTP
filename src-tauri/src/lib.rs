@@ -1,6 +1,7 @@
 mod commands;
 pub mod entry;
 pub mod error;
+mod file_commands;
 pub mod file_ops;
 pub mod ftp;
 pub mod local;
@@ -42,6 +43,13 @@ pub fn run() {
             commands::disconnect,
             commands::list_remote,
             commands::list_local,
+            file_commands::local_create_folder,
+            file_commands::local_rename,
+            file_commands::local_delete,
+            file_commands::describe_local_paths,
+            file_commands::remote_create_folder,
+            file_commands::remote_rename,
+            file_commands::remote_delete,
             transfer_commands::plan_transfer,
             transfer_commands::start_transfer_plan,
             transfer_commands::discard_transfer_plan,
