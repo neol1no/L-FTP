@@ -1,0 +1,43 @@
+export interface Selection {
+  selected: ReadonlySet<string>;
+  /** The row a Shift-click range starts from. */
+  anchor: string | null;
+}
+
+export interface ClickModifiers {
+  ctrl: boolean;
+  shift: boolean;
+}
+
+export const EMPTY_SELECTION: Selection = { selected: new Set(), anchor: null };
+
+/** Applies a row click the way Explorer does: plain, Ctrl toggle, Shift range. */
+export function selectOnClick(
+  current: Selection,
+  visibleNames: readonly string[],
+  clicked: string,
+  modifiers: ClickModifiers,
+): Selection {
+  const anchorIndex =
+    current.anchor === null ? -1 : visibleNames.indexOf(current.anchor);
+
+  if (modifiers.shift && anchorIndex !== -1) {
+    const clickedIndex = visibleNames.indexOf(clicked);
+    const range = visibleNames.slice(
+      Math.min(anchorIndex, clickedIndex),
+      Math.max(anchorIndex, clickedIndex) + 1,
+    );
+    const base = modifiers.ctrl ? current.selected : new Set<string>();
+    return { selected: new Set([...base, ...range]), anchor: current.anchor };
+  }
+
+  if (modifiers.ctrl) {
+    const toggled = new Set(current.selected);
+    if (!toggled.delete(clicked)) {
+      toggled.add(clicked);
+    }
+    return { selected: toggled, anchor: clicked };
+  }
+
+  return { selected: new Set([clicked]), anchor: clicked };
+}
