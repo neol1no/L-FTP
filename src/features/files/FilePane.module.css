@@ -1,0 +1,22 @@
+.pane {
+  --pane-columns: minmax(0, 1fr) var(--size-column-size)
+    var(--size-column-modified);
+
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.rows {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 0 6px;
+}

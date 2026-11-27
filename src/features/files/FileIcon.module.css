@@ -1,0 +1,42 @@
+.folder {
+  flex: none;
+}
+
+.badge {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  font-size: 8px;
+  font-weight: 600;
+  background: var(--badge-other-background);
+  color: var(--badge-other-text);
+}
+
+.badge[data-kind="html"] {
+  background: var(--badge-html-background);
+  color: var(--badge-html-text);
+}
+
+.badge[data-kind="css"] {
+  background: var(--badge-css-background);
+  color: var(--badge-css-text);
+}
+
+.badge[data-kind="script"] {
+  background: var(--badge-script-background);
+  color: var(--badge-script-text);
+}
+
+.badge[data-kind="image"] {
+  background: var(--badge-image-background);
+  color: var(--badge-image-text);
+}
+
+.badge[data-kind="video"] {
+  background: var(--badge-video-background);
+  color: var(--badge-video-text);
+}

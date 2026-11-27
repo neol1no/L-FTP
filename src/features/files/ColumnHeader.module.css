@@ -1,0 +1,28 @@
+.header {
+  height: var(--size-column-header);
+  flex: none;
+  display: grid;
+  grid-template-columns: var(--pane-columns);
+  gap: 12px;
+  align-items: center;
+  padding: 0 18px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.column {
+  min-width: 0;
+  height: 100%;
+}
+
+.column[data-align="start"] {
+  text-align: left;
+}
+
+.column[data-align="end"] {
+  text-align: right;
+}
+
+.column:hover {
+  color: var(--color-text);
+}

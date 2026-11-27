@@ -1,0 +1,42 @@
+.toolbar {
+  height: var(--size-toolbar);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.path {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 6px;
+  padding: 0 10px;
+  border-radius: var(--radius-row);
+  background: var(--color-background);
+  white-space: nowrap;
+}
+
+.placeIcon {
+  flex: none;
+  color: var(--color-accent);
+}
+
+.place {
+  color: var(--color-text-muted);
+}
+
+.separator {
+  color: var(--color-text-faint);
+}
+
+.folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
