@@ -23,6 +23,11 @@ describe("joinPath", () => {
     expect(joinPath("/", "b")).toBe("/b");
     expect(joinPath("/a/", "b")).toBe("/a/b");
   });
+
+  it("uses backslashes for Windows folders", () => {
+    expect(joinPath("C:\\Projects", "site")).toBe("C:\\Projects\\site");
+    expect(joinPath("C:\\", "site")).toBe("C:\\site");
+  });
 });
 
 describe("baseName", () => {

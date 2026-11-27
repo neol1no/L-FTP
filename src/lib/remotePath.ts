@@ -8,8 +8,12 @@ export function parentOf(path: string): string | null {
   return lastSlash <= 0 ? "/" : trimmed.slice(0, lastSlash);
 }
 
+/** Joins with the separator the folder already uses, so it works for server and Windows paths. */
 export function joinPath(folder: string, name: string): string {
-  return folder.endsWith("/") ? `${folder}${name}` : `${folder}/${name}`;
+  const separator = folder.includes("\\") && !folder.includes("/") ? "\\" : "/";
+  return folder.endsWith(separator)
+    ? `${folder}${name}`
+    : `${folder}${separator}${name}`;
 }
 
 /** The last segment of a server or Windows path, used in the path bar. */
