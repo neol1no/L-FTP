@@ -1,3 +1,4 @@
+pub mod ftp;
 mod window;
 
 /// Starts the Tauri application and blocks until the last window closes.
