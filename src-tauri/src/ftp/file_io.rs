@@ -74,6 +74,20 @@ impl FtpSession {
             .map_err(map_ftp_error)
     }
 
+    pub async fn remove_directory(&mut self, path: &str) -> Result<(), AppError> {
+        self.stream
+            .rmdir(argument(path)?)
+            .await
+            .map_err(map_ftp_error)
+    }
+
+    pub async fn rename(&mut self, from: &str, to: &str) -> Result<(), AppError> {
+        self.stream
+            .rename(argument(from)?, argument(to)?)
+            .await
+            .map_err(map_ftp_error)
+    }
+
     pub async fn remove_file(&mut self, path: &str) -> Result<(), AppError> {
         self.stream.rm(argument(path)?).await.map_err(map_ftp_error)
     }

@@ -1,6 +1,7 @@
 mod commands;
 pub mod entry;
 pub mod error;
+pub mod file_ops;
 pub mod ftp;
 pub mod local;
 pub mod servers;
