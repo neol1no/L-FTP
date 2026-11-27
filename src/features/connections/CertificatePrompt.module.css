@@ -1,0 +1,36 @@
+.intro {
+  margin: 0 0 14px;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.intro strong {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 8px 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-row);
+  background: var(--color-background);
+}
+
+.details dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.fingerprint {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+  line-height: 1.5;
+}
