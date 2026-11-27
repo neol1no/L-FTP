@@ -1,0 +1,20 @@
+.button {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-small);
+  color: var(--color-text-muted);
+}
+
+.button:hover:not(:disabled) {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
