@@ -7,6 +7,12 @@
   box-sizing: border-box;
 }
 
+:root {
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-raised-border) transparent;
+}
+
 html,
 body,
 #root {
