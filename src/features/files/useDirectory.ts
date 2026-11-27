@@ -64,9 +64,23 @@ export function useDirectory(
 
   return {
     state,
-    open: (path: string) => run(path, "visit"),
-    refresh: () => run(currentPath, "refresh"),
-    goBack: previous === undefined ? null : () => run(previous, "back"),
-    goUp: parent === null ? null : () => run(parent, "visit"),
+    open: (path: string) => {
+      void run(path, "visit");
+    },
+    refresh: () => {
+      void run(currentPath, "refresh");
+    },
+    goBack:
+      previous === undefined
+        ? null
+        : () => {
+            void run(previous, "back");
+          },
+    goUp:
+      parent === null
+        ? null
+        : () => {
+            void run(parent, "visit");
+          },
   };
 }

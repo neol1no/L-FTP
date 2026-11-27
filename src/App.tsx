@@ -1,87 +1,99 @@
 import { useState } from "react";
 import styles from "./App.module.css";
 import { TitleBar } from "./components/TitleBar/TitleBar";
+import { CertificatePrompt } from "./features/connections/CertificatePrompt";
+import { ConnectDialog } from "./features/connections/ConnectDialog";
+import { useConnections } from "./features/connections/useConnections";
 import { Dock } from "./features/dock/Dock";
-import { FilePane } from "./features/files/FilePane";
+import { LocalPane } from "./features/files/LocalPane";
+import { NotConnectedPane } from "./features/files/NotConnectedPane";
+import { ServerPane } from "./features/files/ServerPane";
 import { LocalTerminalView } from "./features/terminal/LocalTerminalView";
-import type { WorkspaceView } from "./lib/workspace";
+import type { ServerTab, WorkspaceView } from "./lib/workspace";
 import {
-  MOCK_CONSOLE_LINES,
-  MOCK_LOCAL_ENTRIES,
-  MOCK_NOW,
-  MOCK_REMOTE_ENTRIES,
-  MOCK_SERVERS,
-  MOCK_SHELL_LINES,
-  MOCK_TRANSFERS,
-} from "./mock/workspace";
+  PLACEHOLDER_SHELL_LINES,
+  PLACEHOLDER_SHELL_PROMPT,
+} from "./mock/shell";
 
 export function App() {
-  const [servers, setServers] = useState(MOCK_SERVERS);
-  const [activeServerId, setActiveServerId] = useState(MOCK_SERVERS[0]?.id);
+  const connections = useConnections();
   const [view, setView] = useState<WorkspaceView>("files");
+  const { sessions, activeSession } = connections;
 
-  const activeServer = servers.find((server) => server.id === activeServerId);
-
-  function closeServer(serverId: string) {
-    const remaining = servers.filter((server) => server.id !== serverId);
-    setServers(remaining);
-    if (serverId === activeServerId) {
-      setActiveServerId(remaining[0]?.id);
-    }
-  }
+  const tabs: ServerTab[] = sessions.map((session) => ({
+    id: session.sessionId,
+    name: session.server.name,
+    online: session.closedReason === null,
+    encryption: session.server.encryption,
+  }));
+  const activeTab = tabs.find((tab) => tab.id === activeSession?.sessionId);
 
   return (
     <div className={styles.app}>
       <TitleBar
-        servers={servers}
-        activeServer={activeServer}
+        servers={tabs}
+        activeServer={activeTab}
         view={view}
-        onSelectServer={(serverId) => {
-          setActiveServerId(serverId);
+        onSelectServer={(sessionId) => {
+          connections.selectSession(sessionId);
           setView("files");
         }}
-        onCloseServer={closeServer}
+        onCloseServer={connections.closeSession}
         onSelectTerminal={() => {
           setView("terminal");
         }}
+        onNewConnection={connections.openDialog}
       />
       {view === "terminal" ? (
         <LocalTerminalView
-          lines={MOCK_SHELL_LINES}
-          prompt="PS C:\Projects\portfolio>"
+          lines={PLACEHOLDER_SHELL_LINES}
+          prompt={PLACEHOLDER_SHELL_PROMPT}
         />
       ) : (
         <>
           <main className={styles.panes}>
-            <FilePane
-              label="Local files"
-              placeIcon="computer"
-              place="This computer"
-              folder="portfolio"
-              entries={MOCK_LOCAL_ENTRIES}
-              transferVerb="Upload"
-              latencyMs={null}
-              now={MOCK_NOW}
-            />
-            <FilePane
-              label="Server files"
-              placeIcon="server"
-              place={activeServer?.name ?? "No server"}
-              folder="public_html"
-              entries={MOCK_REMOTE_ENTRIES}
-              transferVerb="Download"
-              latencyMs={28}
-              now={MOCK_NOW}
-            />
+            <LocalPane />
+            {sessions.map((session) => (
+              <ServerPane
+                key={session.sessionId}
+                session={session}
+                hidden={session.sessionId !== activeSession?.sessionId}
+                onReconnect={() => void connections.reconnect(session)}
+              />
+            ))}
+            {sessions.length === 0 ? (
+              <NotConnectedPane onConnect={connections.openDialog} />
+            ) : null}
           </main>
           <Dock
-            transfers={MOCK_TRANSFERS}
-            initialLines={MOCK_CONSOLE_LINES}
-            prompt="public_html"
-            bytesPerSecond={1.2 * 1024 * 1024}
+            transfers={[]}
+            initialLines={[]}
+            prompt={activeSession?.server.name ?? "ftp"}
+            bytesPerSecond={0}
           />
         </>
       )}
+      {connections.dialogOpen ? (
+        <ConnectDialog
+          servers={connections.servers}
+          connecting={connections.connecting}
+          connectError={connections.connectError ?? connections.loadError}
+          onConnect={(server, password) =>
+            void connections.connect(server, password)
+          }
+          onSave={connections.saveServer}
+          onDelete={connections.deleteServer}
+          onClose={connections.closeDialog}
+        />
+      ) : null}
+      {connections.certificateRequest ? (
+        <CertificatePrompt
+          certificate={connections.certificateRequest.certificate}
+          busy={connections.connecting}
+          onTrust={() => void connections.trustCertificate()}
+          onCancel={connections.cancelCertificate}
+        />
+      ) : null}
     </div>
   );
 }
