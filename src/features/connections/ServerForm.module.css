@@ -1,0 +1,71 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.port {
+  width: 90px;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.choiceLabel {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.select {
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-row);
+  background: var(--color-background);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: inherit;
+  font: inherit;
+}
+
+.warning {
+  padding: 10px 12px;
+  border-radius: var(--radius-row);
+  background: var(--color-warning-background);
+  color: var(--color-warning);
+}
+
+.warning p {
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+
+.confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-warning);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
