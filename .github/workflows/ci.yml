@@ -21,6 +21,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+      - run: python -m pip install pyftpdlib pyOpenSSL
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
