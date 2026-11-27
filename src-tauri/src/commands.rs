@@ -1,0 +1,251 @@
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, State};
+use tokio::time::{interval, timeout};
+
+use crate::error::AppError;
+use crate::ftp::session::{ConnectParams, Directory, FtpSession};
+use crate::local::{self, LocalDirectory};
+use crate::servers::keychain;
+use crate::servers::model::{Encryption, ServerConfig, ServerInput};
+use crate::state::{AppState, SessionHandle};
+
+const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(30);
+const OPERATION_TIMEOUT: Duration = Duration::from_secs(60);
+const SHA256_FINGERPRINT_LENGTH: usize = 95;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedServer {
+    #[serde(flatten)]
+    config: ServerConfig,
+    has_password: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConnectedSession {
+    session_id: String,
+    server_id: String,
+    directory: Directory,
+    latency_ms: Option<u64>,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LatencyEvent {
+    session_id: String,
+    latency_ms: u64,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SessionClosedEvent {
+    session_id: String,
+    message: String,
+}
+
+fn saved_server(config: ServerConfig) -> Result<SavedServer, AppError> {
+    let has_password = keychain::read_password(&config.id)?.is_some();
+    Ok(SavedServer {
+        config,
+        has_password,
+    })
+}
+
+#[tauri::command]
+pub async fn list_servers(state: State<'_, AppState>) -> Result<Vec<SavedServer>, AppError> {
+    state
+        .servers
+        .list()?
+        .into_iter()
+        .map(saved_server)
+        .collect()
+}
+
+/// Saves a server. A password is only written when one is given, so editing
+/// other fields keeps the stored password.
+#[tauri::command]
+pub async fn save_server(
+    state: State<'_, AppState>,
+    server: ServerInput,
+    password: Option<String>,
+) -> Result<SavedServer, AppError> {
+    let config = state.servers.save(server)?;
+    if let Some(password) = password.filter(|password| !password.is_empty()) {
+        keychain::save_password(&config.id, &password)?;
+    }
+    saved_server(config)
+}
+
+#[tauri::command]
+pub async fn delete_server(state: State<'_, AppState>, server_id: String) -> Result<(), AppError> {
+    state.servers.delete(&server_id)?;
+    keychain::delete_password(&server_id)
+}
+
+#[tauri::command]
+pub async fn trust_certificate(
+    state: State<'_, AppState>,
+    host: String,
+    port: u16,
+    fingerprint: String,
+) -> Result<(), AppError> {
+    let looks_like_fingerprint = fingerprint.len() == SHA256_FINGERPRINT_LENGTH
+        && fingerprint
+            .chars()
+            .all(|c| c.is_ascii_hexdigit() || c == ':');
+    if !looks_like_fingerprint {
+        return Err(AppError::InvalidInput(
+            "That is not a SHA-256 fingerprint.".into(),
+        ));
+    }
+    state
+        .trust
+        .trust(&host, port, &fingerprint.to_ascii_uppercase())
+}
+
+async fn with_timeout<T>(
+    operation: impl std::future::Future<Output = Result<T, AppError>>,
+) -> Result<T, AppError> {
+    timeout(OPERATION_TIMEOUT, operation)
+        .await
+        .unwrap_or_else(|_| {
+            Err(AppError::Network(
+                "The server did not respond in time.".into(),
+            ))
+        })
+}
+
+fn resolve_password(server: &ServerConfig, supplied: Option<String>) -> Result<String, AppError> {
+    match supplied {
+        Some(password) => Ok(password),
+        None => keychain::read_password(&server.id)?.ok_or_else(|| {
+            AppError::InvalidInput(
+                "No password is saved for this server. Enter it to connect.".into(),
+            )
+        }),
+    }
+}
+
+#[tauri::command]
+pub async fn connect(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    server_id: String,
+    password: Option<String>,
+) -> Result<ConnectedSession, AppError> {
+    let server = state.servers.find(&server_id)?;
+    if server.encryption == Encryption::Plain && !server.plain_ftp_confirmed {
+        return Err(AppError::PlainFtpNotConfirmed);
+    }
+    let params = ConnectParams {
+        pinned_fingerprint: state.trust.fingerprint(&server.host, server.port)?,
+        password: resolve_password(&server, password)?,
+        host: server.host.clone(),
+        port: server.port,
+        user: server.user.clone(),
+        encryption: server.encryption,
+        start_folder: server.start_folder.clone(),
+    };
+
+    let mut session = FtpSession::connect(params).await?;
+    let latency = session.ping().await.ok();
+    let directory = with_timeout(session.list_directory(None)).await?;
+
+    let handle = Arc::new(SessionHandle::new(session));
+    let session_id = state.add_session(Arc::clone(&handle));
+    handle.set_keepalive(spawn_keepalive(app, session_id.clone()));
+
+    Ok(ConnectedSession {
+        session_id,
+        server_id,
+        directory,
+        latency_ms: latency.and_then(|elapsed| u64::try_from(elapsed.as_millis()).ok()),
+    })
+}
+
+fn spawn_keepalive(app: AppHandle, session_id: String) -> tauri::async_runtime::JoinHandle<()> {
+    tauri::async_runtime::spawn(async move {
+        let mut ticker = interval(KEEPALIVE_INTERVAL);
+        ticker.tick().await;
+        loop {
+            ticker.tick().await;
+            let state = app.state::<AppState>();
+            let Ok(handle) = state.session(&session_id) else {
+                break;
+            };
+            let outcome = with_timeout(async { handle.session.lock().await.ping().await }).await;
+            match outcome {
+                Ok(elapsed) => {
+                    let latency_ms = u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX);
+                    let _ = app.emit(
+                        "session-latency",
+                        LatencyEvent {
+                            session_id: session_id.clone(),
+                            latency_ms,
+                        },
+                    );
+                }
+                Err(error) => {
+                    state.remove_session(&session_id);
+                    let _ = app.emit(
+                        "session-closed",
+                        SessionClosedEvent {
+                            session_id: session_id.clone(),
+                            message: error.to_string(),
+                        },
+                    );
+                    break;
+                }
+            }
+        }
+    })
+}
+
+#[tauri::command]
+pub async fn disconnect(state: State<'_, AppState>, session_id: String) -> Result<(), AppError> {
+    if let Some(handle) = state.remove_session(&session_id) {
+        handle.stop_keepalive();
+        let _ = timeout(Duration::from_secs(5), async {
+            handle.session.lock().await.disconnect().await;
+        })
+        .await;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn list_remote(
+    state: State<'_, AppState>,
+    session_id: String,
+    path: Option<String>,
+) -> Result<Directory, AppError> {
+    let handle = state.session(&session_id)?;
+    with_timeout(async {
+        handle
+            .session
+            .lock()
+            .await
+            .list_directory(path.as_deref())
+            .await
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn list_local(app: AppHandle, path: Option<String>) -> Result<LocalDirectory, AppError> {
+    let folder = match path {
+        Some(path) => PathBuf::from(path),
+        None => app
+            .path()
+            .home_dir()
+            .map_err(|error| AppError::Storage(error.to_string()))?,
+    };
+    tokio::task::spawn_blocking(move || local::list_directory(&folder))
+        .await
+        .map_err(|error| AppError::Storage(error.to_string()))?
+}
