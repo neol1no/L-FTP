@@ -2,7 +2,7 @@
   height: 36px;
   flex: none;
   display: grid;
-  grid-template-columns: 16px 150px 190px minmax(0, 1fr) 120px 80px 28px;
+  grid-template-columns: 16px 150px 190px minmax(0, 1fr) 120px 110px 64px;
   gap: 14px;
   align-items: center;
   padding: 0 12px 0 18px;
@@ -45,4 +45,10 @@
 
 .row[data-status="failed"] .fill {
   background: var(--color-warning);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
 }

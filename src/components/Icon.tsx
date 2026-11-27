@@ -51,6 +51,12 @@ const ICONS = {
       </>
     ),
   },
+  pause: {
+    viewBox: 16,
+    strokeWidth: 1.7,
+    content: <path d="M5.5 3.5v9M10.5 3.5v9" />,
+  },
+  play: { viewBox: 16, content: <path d="M5 3.5v9l7.5-4.5z" /> },
   "chevron-down": { viewBox: 16, content: <path d="m4 6 4 4 4-4" /> },
   "chevron-up": { viewBox: 16, content: <path d="m4 10 4-4 4 4" /> },
   warning: {

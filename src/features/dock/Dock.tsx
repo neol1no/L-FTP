@@ -1,15 +1,17 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton/IconButton";
-import {
-  transferPercent,
-  type ConsoleLine,
-  type TransferItem,
-} from "../../lib/dock";
+import type { ConsoleLine } from "../../lib/dock";
 import { formatSpeed } from "../../lib/formatTransfer";
+import {
+  countByFilter,
+  totalSpeed,
+  transferPercent,
+} from "../../lib/transfers";
 import { ConsolePanel } from "./ConsolePanel";
 import styles from "./Dock.module.css";
 import { TransfersPanel } from "./TransfersPanel";
+import type { TransfersApi } from "./useTransfers";
 
 const DEFAULT_HEIGHT = 240;
 const MIN_HEIGHT = 120;
@@ -19,32 +21,30 @@ const KEYBOARD_STEP = 16;
 type DockTab = "console" | "transfers";
 
 interface DockProps {
-  transfers: readonly TransferItem[];
+  transfers: TransfersApi;
   initialLines: readonly ConsoleLine[];
   prompt: string;
-  bytesPerSecond: number;
 }
 
 function clampHeight(height: number): number {
   return Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, height));
 }
 
-export function Dock({
-  transfers,
-  initialLines,
-  prompt,
-  bytesPerSecond,
-}: DockProps) {
+export function Dock({ transfers, initialLines, prompt }: DockProps) {
   const [tab, setTab] = useState<DockTab>("console");
   const [lines, setLines] = useState<readonly ConsoleLine[]>(initialLines);
   const [height, setHeight] = useState(DEFAULT_HEIGHT);
   const [collapsed, setCollapsed] = useState(false);
   const drag = useRef<{ startY: number; startHeight: number } | null>(null);
 
-  const activeTransfers = transfers.filter(
+  const running = transfers.transfers.filter(
     (transfer) => transfer.status === "active",
   );
-  const leading = activeTransfers[0];
+  const activeCount = countByFilter(transfers.transfers).active;
+  const anyPaused = transfers.transfers.some(
+    (transfer) => transfer.status === "paused",
+  );
+  const leading = running[0];
   const leadingPercent = leading ? transferPercent(leading) : 0;
 
   function onResizeStart(event: PointerEvent<HTMLDivElement>) {
@@ -119,7 +119,7 @@ export function Dock({
             }}
           >
             Transfers
-            <span className={styles.count}>{activeTransfers.length}</span>
+            <span className={styles.count}>{activeCount}</span>
           </button>
           <div className={styles.spacer} />
           {tab === "console" && leading ? (
@@ -150,10 +150,15 @@ export function Dock({
           ) : (
             <>
               <span className={styles.speed}>
-                {formatSpeed(bytesPerSecond)}
+                {formatSpeed(totalSpeed(transfers.transfers))}
               </span>
-              <button type="button" className={styles.action}>
-                Pause all
+              <button
+                type="button"
+                className={styles.action}
+                onClick={anyPaused ? transfers.resumeAll : transfers.pauseAll}
+                disabled={activeCount === 0}
+              >
+                {anyPaused ? "Resume all" : "Pause all"}
               </button>
             </>
           )}

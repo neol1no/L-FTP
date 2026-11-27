@@ -1,21 +1,29 @@
 import { useState } from "react";
-import type { TransferItem, TransferStatus } from "../../lib/dock";
+import {
+  countByFilter,
+  filterOf,
+  type TransferFilter,
+} from "../../lib/transfers";
+import type { TransfersApi } from "./useTransfers";
 import styles from "./TransfersPanel.module.css";
 import { TransferRow } from "./TransferRow";
 
 interface TransfersPanelProps {
-  transfers: readonly TransferItem[];
+  transfers: TransfersApi;
 }
 
-const FILTERS: readonly { status: TransferStatus; label: string }[] = [
-  { status: "active", label: "Active" },
-  { status: "done", label: "Done" },
-  { status: "failed", label: "Failed" },
+const FILTERS: readonly { filter: TransferFilter; label: string }[] = [
+  { filter: "active", label: "Active" },
+  { filter: "done", label: "Done" },
+  { filter: "failed", label: "Failed" },
 ];
 
 export function TransfersPanel({ transfers }: TransfersPanelProps) {
-  const [filter, setFilter] = useState<TransferStatus>("active");
-  const shown = transfers.filter((transfer) => transfer.status === filter);
+  const [selected, setSelected] = useState<TransferFilter>("active");
+  const counts = countByFilter(transfers.transfers);
+  const shown = transfers.transfers.filter(
+    (transfer) => filterOf(transfer.status) === selected,
+  );
 
   return (
     <div className={styles.panel}>
@@ -24,27 +32,50 @@ export function TransfersPanel({ transfers }: TransfersPanelProps) {
         role="group"
         aria-label="Filter transfers"
       >
-        {FILTERS.map(({ status, label }) => (
+        {FILTERS.map(({ filter, label }) => (
           <button
-            key={status}
+            key={filter}
             type="button"
             className={styles.filter}
-            aria-pressed={filter === status}
+            aria-pressed={selected === filter}
             onClick={() => {
-              setFilter(status);
+              setSelected(filter);
             }}
           >
-            {label}{" "}
-            {transfers.filter((transfer) => transfer.status === status).length}
+            {label} {counts[filter]}
           </button>
         ))}
+        {selected === "done" && counts.done > 0 ? (
+          <button
+            type="button"
+            className={styles.filter}
+            onClick={transfers.clearFinished}
+          >
+            Clear
+          </button>
+        ) : null}
       </div>
       <div className={styles.list}>
         {shown.length === 0 ? (
-          <p className={styles.empty}>No {filter} transfers.</p>
+          <p className={styles.empty}>No {selected} transfers.</p>
         ) : (
           shown.map((transfer) => (
-            <TransferRow key={transfer.id} transfer={transfer} />
+            <TransferRow
+              key={transfer.id}
+              transfer={transfer}
+              onPause={() => {
+                transfers.pause(transfer.id);
+              }}
+              onResume={() => {
+                transfers.resume(transfer.id);
+              }}
+              onCancel={() => {
+                transfers.cancel(transfer.id);
+              }}
+              onRetry={() => {
+                transfers.retry(transfer.id);
+              }}
+            />
           ))
         )}
       </div>

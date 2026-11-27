@@ -5,6 +5,7 @@ import { CertificatePrompt } from "./features/connections/CertificatePrompt";
 import { ConnectDialog } from "./features/connections/ConnectDialog";
 import { useConnections } from "./features/connections/useConnections";
 import { Dock } from "./features/dock/Dock";
+import { useTransfers } from "./features/dock/useTransfers";
 import { LocalPane } from "./features/files/LocalPane";
 import { NotConnectedPane } from "./features/files/NotConnectedPane";
 import { ServerPane } from "./features/files/ServerPane";
@@ -17,6 +18,7 @@ import {
 
 export function App() {
   const connections = useConnections();
+  const transfers = useTransfers();
   const [view, setView] = useState<WorkspaceView>("files");
   const { sessions, activeSession } = connections;
 
@@ -66,10 +68,9 @@ export function App() {
             ) : null}
           </main>
           <Dock
-            transfers={[]}
+            transfers={transfers}
             initialLines={[]}
             prompt={activeSession?.server.name ?? "ftp"}
-            bytesPerSecond={0}
           />
         </>
       )}
