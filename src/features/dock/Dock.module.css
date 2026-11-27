@@ -1,0 +1,120 @@
+.frame {
+  position: relative;
+  flex: none;
+  margin: var(--size-gap);
+}
+
+.dock {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.resizeHandle {
+  position: absolute;
+  top: calc(-1 * var(--size-gap));
+  left: 0;
+  right: 0;
+  height: var(--size-gap);
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.resizeHandle:hover,
+.resizeHandle:focus-visible {
+  background: var(--color-segment-active);
+  border-radius: 4px;
+}
+
+.tabBar {
+  height: var(--size-dock-tab-bar);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dock[data-collapsed="true"] .tabBar {
+  border-bottom: 0;
+}
+
+.tab {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  border-radius: var(--radius-small);
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.tab:hover {
+  color: var(--color-text);
+}
+
+.tab[aria-pressed="true"] {
+  background: var(--color-segment-active);
+  color: var(--color-text);
+}
+
+.count {
+  min-width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: var(--color-badge);
+  color: var(--color-text);
+  font-size: 11px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 8px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.summaryTrack {
+  width: 96px;
+  height: 4px;
+  display: flex;
+  border-radius: 2px;
+  background: var(--color-segment-active);
+}
+
+.summaryFill {
+  border-radius: 2px;
+  background: var(--color-accent);
+}
+
+.speed {
+  margin-right: 8px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.action {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius-small);
+  box-shadow: inset 0 0 0 1px var(--color-raised-border);
+}
+
+.action:hover {
+  background: var(--color-hover);
+}
