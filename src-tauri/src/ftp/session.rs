@@ -7,9 +7,10 @@ use suppaftp::{FtpError, Mode};
 use tokio::net::lookup_host;
 use tokio::time::timeout;
 
-use super::listing::{parse_listing, ListFormat, Listing};
+use super::listing::{parse_listing, ListFormat};
 use super::tls::{client_config, RejectedCertificate, TlsTarget};
 use super::validate::{sanitize_display, validate_command_argument};
+use crate::entry::Listing;
 use crate::error::AppError;
 use crate::servers::model::Encryption;
 

@@ -1,28 +1,9 @@
 use std::time::UNIX_EPOCH;
 
-use serde::Serialize;
 use suppaftp::list::{File, ListParser, ParseResult};
 
 use super::validate::validate_entry_name;
-
-/// One row of a directory listing, already checked for unsafe names.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct RemoteEntry {
-    pub name: String,
-    pub is_directory: bool,
-    pub size: Option<u64>,
-    /// Milliseconds since the Unix epoch, when the server reported a date.
-    pub modified_ms: Option<i64>,
-}
-
-#[derive(Debug, Default, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Listing {
-    pub entries: Vec<RemoteEntry>,
-    /// Entries dropped because the server sent an unsafe or unparsable name.
-    pub skipped: usize,
-}
+use crate::entry::{FileEntry, Listing};
 
 #[derive(Debug, Clone, Copy)]
 pub enum ListFormat {
@@ -55,7 +36,7 @@ fn parse_list_line(line: &str) -> ParseResult<File> {
 }
 
 /// `Some(None)` is a valid line that is not an entry, such as `.` or `..`.
-fn into_entry(file: File) -> Option<Option<RemoteEntry>> {
+fn into_entry(file: File) -> Option<Option<FileEntry>> {
     let name = file.name();
     if name == "." || name == ".." {
         return Some(None);
@@ -68,7 +49,7 @@ fn into_entry(file: File) -> Option<Option<RemoteEntry>> {
         .filter(|elapsed| !elapsed.is_zero())
         .and_then(|elapsed| i64::try_from(elapsed.as_millis()).ok());
     let is_directory = file.is_directory();
-    Some(Some(RemoteEntry {
+    Some(Some(FileEntry {
         name: name.to_string(),
         is_directory,
         size: (!is_directory).then(|| u64::try_from(file.size()).unwrap_or(0)),
