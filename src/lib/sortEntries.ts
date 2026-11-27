@@ -8,7 +8,7 @@ function compareBy(key: SortKey, a: FileEntry, b: FileEntry): number {
     return (a.size ?? 0) - (b.size ?? 0);
   }
   if (key === "modified") {
-    return a.modified.getTime() - b.modified.getTime();
+    return (a.modified?.getTime() ?? 0) - (b.modified?.getTime() ?? 0);
   }
   return a.name.localeCompare(b.name, undefined, {
     numeric: true,

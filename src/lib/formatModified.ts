@@ -22,7 +22,10 @@ function startOfDay(date: Date): number {
 }
 
 /** Time for today, "Yesterday", otherwise day and month. */
-export function formatModified(modified: Date, now: Date): string {
+export function formatModified(modified: Date | null, now: Date): string {
+  if (modified === null) {
+    return "";
+  }
   const dayDifference = Math.round(
     (startOfDay(now) - startOfDay(modified)) / 86_400_000,
   );

@@ -18,3 +18,9 @@ describe("formatModified", () => {
     expect(formatModified(new Date(2025, 9, 2, 12, 0), now)).toBe("2 Oct");
   });
 });
+
+describe("formatModified without a date", () => {
+  it("shows nothing", () => {
+    expect(formatModified(null, now)).toBe("");
+  });
+});
