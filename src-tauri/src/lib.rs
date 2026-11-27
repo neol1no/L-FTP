@@ -5,6 +5,7 @@ pub mod ftp;
 pub mod local;
 pub mod servers;
 mod state;
+pub mod transfers;
 mod window;
 
 use tauri::Manager;
