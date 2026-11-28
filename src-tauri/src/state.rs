@@ -8,6 +8,7 @@ use crate::error::AppError;
 use crate::ftp::session::{ConnectParams, FtpSession};
 use crate::servers::store::ServerStore;
 use crate::servers::trust::TrustStore;
+use crate::terminal::Terminal;
 use crate::transfers::engine::TransferEngine;
 use crate::transfers::plan::Plan;
 
@@ -47,6 +48,7 @@ pub struct AppState {
     pub servers: ServerStore,
     pub trust: TrustStore,
     pub engine: TransferEngine,
+    pub terminal: Mutex<Option<Terminal>>,
     plans: Mutex<HashMap<String, Plan>>,
     sessions: Mutex<HashMap<String, Arc<SessionHandle>>>,
 }
@@ -55,6 +57,7 @@ impl AppState {
     pub fn new(config_folder: PathBuf, engine: TransferEngine) -> Self {
         Self {
             engine,
+            terminal: Mutex::new(None),
             plans: Mutex::new(HashMap::new()),
             servers: ServerStore::new(config_folder.join("servers.json")),
             trust: TrustStore::new(config_folder.join("trusted_certificates.json")),
@@ -92,5 +95,16 @@ impl AppState {
 
     pub fn take_plan(&self, id: &str) -> Option<Plan> {
         self.plans.lock().ok()?.remove(id)
+    }
+
+    /// Ends the shell. Called when the app closes so no process is left behind.
+    pub fn stop_terminal(&self) {
+        let mut slot = self
+            .terminal
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(mut terminal) = slot.take() {
+            terminal.kill();
+        }
     }
 }

@@ -9,6 +9,8 @@ pub mod ftp;
 pub mod local;
 pub mod servers;
 mod state;
+pub mod terminal;
+mod terminal_commands;
 mod transfer_commands;
 pub mod transfers;
 mod window;
@@ -46,6 +48,9 @@ pub fn run() {
             commands::list_remote,
             commands::list_local,
             console_commands::run_console_command,
+            terminal_commands::terminal_start,
+            terminal_commands::terminal_write,
+            terminal_commands::terminal_resize,
             file_commands::local_create_folder,
             file_commands::local_rename,
             file_commands::local_delete,
@@ -65,6 +70,11 @@ pub fn run() {
             transfer_commands::resume_all_transfers,
             transfer_commands::clear_finished_transfers,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                app.state::<state::AppState>().stop_terminal();
+            }
+        });
 }

@@ -26,6 +26,7 @@ webpki-roots = "1"
 sha2 = "0.10"
 x509-parser = "0.18"
 keyring = "4"
+portable-pty = "0.9"
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
