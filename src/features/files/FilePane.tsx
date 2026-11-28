@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -17,6 +18,7 @@ import type { DirectoryState } from "../../lib/directoryState";
 import type { FileEntry } from "../../lib/fileEntry";
 import { filterEntries } from "../../lib/filterEntries";
 import { paneKeyAction } from "../../lib/paneKeys";
+import { scrollToReveal, visibleRange } from "../../lib/virtualRows";
 import { describeTransfer, summarizePane } from "../../lib/paneSummary";
 import { baseName, joinPath } from "../../lib/remotePath";
 import {
@@ -76,6 +78,9 @@ interface FilePaneProps {
   blocked?: BlockedState;
 }
 
+const OVERSCAN_ROWS = 8;
+const DEFAULT_ROW_HEIGHT = 34;
+
 interface PathSelection {
   path: string | null;
   selection: Selection;
@@ -117,6 +122,11 @@ export function FilePane({
   const [menu, setMenu] = useState<MenuState | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const focusAfterRender = useRef<string | null>(null);
+  const [viewport, setViewport] = useState({
+    scrollTop: 0,
+    height: 0,
+    rowHeight: DEFAULT_ROW_HEIGHT,
+  });
 
   const { location } = state;
   const folderPath = location?.path;
@@ -146,17 +156,55 @@ export function FilePane({
   const selectedEntries = sorted.filter((entry) =>
     selection.selected.has(entry.name),
   );
+  const hasRows = sorted.length > 0;
   const now = new Date();
+  const rowWindow = visibleRange(
+    viewport.scrollTop,
+    viewport.height,
+    viewport.rowHeight,
+    sorted.length,
+    OVERSCAN_ROWS,
+  );
 
+  // Only the rows near the viewport exist, so a row asked to take focus may
+  // need a render first. The request stays until the row is there.
   useEffect(() => {
     const name = focusAfterRender.current;
-    if (name !== null) {
+    if (name === null) {
+      return;
+    }
+    const row = listRef.current?.querySelector<HTMLElement>(
+      `[data-row-name="${CSS.escape(name)}"]`,
+    );
+    if (row) {
       focusAfterRender.current = null;
-      listRef.current
-        ?.querySelector<HTMLElement>(`[data-row-name="${CSS.escape(name)}"]`)
-        ?.focus();
+      row.focus();
     }
   });
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) {
+      return;
+    }
+    const measure = () => {
+      const rowHeight =
+        Number.parseFloat(
+          getComputedStyle(list).getPropertyValue("--size-row"),
+        ) || DEFAULT_ROW_HEIGHT;
+      setViewport((current) => ({
+        ...current,
+        height: list.clientHeight,
+        rowHeight,
+      }));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    return () => {
+      observer.disconnect();
+    };
+  }, [hasRows]);
 
   const closeMenu = useCallback(() => {
     setMenu(null);
@@ -208,7 +256,25 @@ export function FilePane({
         shift: extend,
       }),
     );
-    focusAfterRender.current = target;
+    reveal(target);
+  }
+
+  function reveal(name: string) {
+    focusAfterRender.current = name;
+    const list = listRef.current;
+    const index = visibleNames.indexOf(name);
+    if (!list || index === -1) {
+      return;
+    }
+    const top = scrollToReveal(
+      index,
+      list.scrollTop,
+      list.clientHeight,
+      viewport.rowHeight,
+    );
+    if (top !== null) {
+      list.scrollTop = top;
+    }
   }
 
   function jumpTo(edge: "first" | "last") {
@@ -223,7 +289,7 @@ export function FilePane({
           shift: false,
         }),
       );
-      focusAfterRender.current = target;
+      reveal(target);
     }
   }
 
@@ -378,15 +444,25 @@ export function FilePane({
         aria-label={`${label} files`}
         aria-multiselectable
         aria-busy={state.status === "loading"}
+        onScroll={(event) => {
+          const { scrollTop } = event.currentTarget;
+          setViewport((current) => ({ ...current, scrollTop }));
+        }}
         onKeyDown={handleKeys}
         onContextMenu={(event) => {
           openMenu(event, null);
         }}
       >
-        {sorted.map((entry) => (
+        <div
+          aria-hidden="true"
+          style={{ height: rowWindow.start * viewport.rowHeight }}
+        />
+        {sorted.slice(rowWindow.start, rowWindow.end).map((entry, offset) => (
           <FileRow
             key={entry.name}
             entry={entry}
+            position={rowWindow.start + offset + 1}
+            total={sorted.length}
             selected={selection.selected.has(entry.name)}
             now={now}
             dropFolder={
@@ -427,6 +503,11 @@ export function FilePane({
             }}
           />
         ))}
+        <div
+          style={{
+            height: (sorted.length - rowWindow.end) * viewport.rowHeight,
+          }}
+        />
       </div>
     );
   }

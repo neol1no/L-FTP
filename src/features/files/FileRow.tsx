@@ -15,6 +15,9 @@ interface FileRowProps {
   onPointerDown: (event: PointerEvent<HTMLButtonElement>) => void;
   /** Full path of this folder, so a drag can be dropped onto it. */
   dropFolder: string | null;
+  /** One-based position and list size, because rows outside the window are not rendered. */
+  position: number;
+  total: number;
 }
 
 export function FileRow({
@@ -26,6 +29,8 @@ export function FileRow({
   onContextMenu,
   onPointerDown,
   dropFolder,
+  position,
+  total,
 }: FileRowProps) {
   function openFolderOnEnter(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.key === "Enter" && entry.isDirectory) {
@@ -39,6 +44,8 @@ export function FileRow({
       type="button"
       role="option"
       aria-selected={selected}
+      aria-posinset={position}
+      aria-setsize={total}
       className={styles.row}
       onClick={onClick}
       onDoubleClick={entry.isDirectory ? onOpen : undefined}
