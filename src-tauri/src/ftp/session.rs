@@ -44,6 +44,7 @@ pub struct FtpSession {
     pub(super) stream: AsyncRustlsFtpStream,
     mode: Mode,
     use_mlsd: bool,
+    welcome: Option<String>,
 }
 
 fn reply_text(response: &suppaftp::types::Response) -> String {
@@ -166,16 +167,28 @@ impl FtpSession {
             .map(|features| features.contains_key("MLST"))
             .unwrap_or(false);
 
+        let welcome = stream.get_welcome_msg().map(|text| {
+            sanitize_display(text)
+                .chars()
+                .take(MAX_REPLY_LENGTH)
+                .collect()
+        });
         let mut session = Self {
             stream,
             mode: Mode::ExtendedPassive,
             use_mlsd,
+            welcome,
         };
         if !params.start_folder.trim().is_empty() {
             // A missing start folder is not fatal; the home folder is used.
             let _ = session.change_directory(&params.start_folder).await;
         }
         Ok(session)
+    }
+
+    /// The server's greeting, cleaned for display.
+    pub fn welcome(&self) -> Option<&str> {
+        self.welcome.as_deref()
     }
 
     pub async fn change_directory(&mut self, path: &str) -> Result<(), AppError> {
@@ -195,7 +208,7 @@ impl FtpSession {
         if let Some(path) = path {
             self.change_directory(path).await?;
         }
-        let lines = self.list_lines().await?;
+        let lines = self.list_lines(None).await?;
         let format = if self.use_mlsd {
             ListFormat::Mlsd
         } else {
@@ -207,12 +220,27 @@ impl FtpSession {
         })
     }
 
-    async fn list_lines(&mut self) -> Result<Vec<String>, AppError> {
+    /// Lists a path without moving into it, for commands such as `ls somewhere`.
+    pub async fn list_path(&mut self, path: Option<&str>) -> Result<Listing, AppError> {
+        if let Some(path) = path {
+            validate_command_argument(path)
+                .map_err(|_| AppError::InvalidInput("That folder name is not allowed.".into()))?;
+        }
+        let lines = self.list_lines(path).await?;
+        let format = if self.use_mlsd {
+            ListFormat::Mlsd
+        } else {
+            ListFormat::List
+        };
+        Ok(parse_listing(&lines, format))
+    }
+
+    async fn list_lines(&mut self, path: Option<&str>) -> Result<Vec<String>, AppError> {
         loop {
             let result = if self.use_mlsd {
-                self.stream.mlsd(None).await
+                self.stream.mlsd(path).await
             } else {
-                self.stream.list(None).await
+                self.stream.list(path).await
             };
             match result {
                 Err(error) if is_unsupported(&error) && self.fall_back() => {}

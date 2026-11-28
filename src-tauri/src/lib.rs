@@ -1,4 +1,5 @@
 mod commands;
+pub mod console;
 pub mod entry;
 pub mod error;
 mod file_commands;

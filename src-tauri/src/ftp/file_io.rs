@@ -233,3 +233,31 @@ impl FtpSession {
         Ok(Finished::Completed { bytes: offset })
     }
 }
+
+/// A reply line from the server, as shown in the console.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reply {
+    pub code: u32,
+    pub text: String,
+}
+
+impl FtpSession {
+    /// Sends one command exactly as given and returns whatever the server
+    /// answers, including error replies.
+    pub async fn send_raw(&mut self, command: &str) -> Result<Reply, AppError> {
+        let command = argument(command)?;
+        let response = match self.stream.custom_command(command, &[]).await {
+            Ok(response) => response,
+            // An empty list of expected codes makes every reply "unexpected",
+            // which is how a reply we do not know in advance arrives.
+            Err(suppaftp::FtpError::UnexpectedResponse(response)) => response,
+            Err(error) => return Err(map_ftp_error(error)),
+        };
+        Ok(Reply {
+            code: response.status.code(),
+            text: super::validate::sanitize_display(&String::from_utf8_lossy(&response.body))
+                .trim()
+                .to_string(),
+        })
+    }
+}
