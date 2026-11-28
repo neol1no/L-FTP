@@ -59,3 +59,10 @@ Everything a server sends is treated as hostile.
 - The window has the Tauri core permissions only, a strict content security policy, and no file, shell or network plugin. The frontend calls narrow typed commands.
 - There is no telemetry and no auto-update.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as described in [SECURITY.md](SECURITY.md). Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
