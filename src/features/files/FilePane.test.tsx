@@ -94,3 +94,13 @@ describe("FilePane with a large folder", () => {
     expect(view.querySelectorAll('[role="option"]')).toHaveLength(5);
   });
 });
+
+describe("FilePane list spacers", () => {
+  it("marks both spacers so the scroll range cannot shrink", () => {
+    const view = render(10_000);
+    const spacers = view.querySelectorAll(
+      '[aria-hidden="true"][class*="spacer"]',
+    );
+    expect(spacers).toHaveLength(2);
+  });
+});

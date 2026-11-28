@@ -22,7 +22,9 @@
   scrollbar-gutter: stable;
 }
 
-.rows > div[aria-hidden] {
+/* Stand in for the rows that are not drawn. If they could shrink, the
+   scroll range would shrink as the list is scrolled. */
+.spacer {
   flex: none;
 }
 

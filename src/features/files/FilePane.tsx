@@ -454,6 +454,7 @@ export function FilePane({
         }}
       >
         <div
+          className={styles.spacer}
           aria-hidden="true"
           style={{ height: rowWindow.start * viewport.rowHeight }}
         />
@@ -504,6 +505,8 @@ export function FilePane({
           />
         ))}
         <div
+          className={styles.spacer}
+          aria-hidden="true"
           style={{
             height: (sorted.length - rowWindow.end) * viewport.rowHeight,
           }}
