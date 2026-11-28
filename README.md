@@ -44,6 +44,9 @@ An open-source FTP and FTPS desktop client with a two-pane file view, a transfer
 - A transfer queue with two connections at a time, progress and speed, pause, resume with `REST`, cancel and retry. Downloads go to a `.part` file first, and the final size is checked. Conflicts ask for overwrite, skip or keep both, with an option to apply the answer to all.
 - An FTP console per server: `help`, `ls`, `cd`, `pwd`, `get`, `put`, `mkdir`, `rmdir`, `rm`, `mv`, `clear` and `quote`. Passwords are masked.
 - A local PowerShell terminal in the local pane's folder. It keeps running when you switch tabs and ends when the app closes.
+- A places sidebar for This PC, drives, Desktop, Documents and Downloads, and an editable path bar.
+- Settings for the theme (dark, light or midnight), the accent color and the number of simultaneous transfers.
+- Update checks against signed releases on GitHub. Turn them off, or choose to install without asking, in Settings.
 
 ## Built with
 
@@ -54,7 +57,7 @@ An open-source FTP and FTPS desktop client with a two-pane file view, a transfer
 
 ## Install
 
-Download the installer from the artifacts of a CI run on the Actions tab. There are no tagged releases yet.
+Download the installer from the [releases page](https://github.com/neol1no/L-FTP/releases). The current release is a beta. Later versions can be installed from inside the app.
 
 ## Build from source
 
@@ -95,7 +98,7 @@ Everything a server sends is treated as hostile.
 - Terminal escape sequences are stripped from server replies before they are shown.
 - Nothing from a server is ever written to the terminal's input.
 - The window has the Tauri core permissions only, a strict content security policy, and no file, shell or network plugin. The frontend calls narrow typed commands.
-- There is no telemetry and no auto-update.
+- There is no telemetry. The only request the app makes on its own is the update check, which contacts GitHub and can be turned off in Settings.
 
 ## Contributing
 

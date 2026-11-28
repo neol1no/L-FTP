@@ -66,6 +66,10 @@ Server data is untrusted.
 - Bad: `Update files`
 - Pull request descriptions are plain and short: what changed, why, and how you checked it. Link the issue.
 
+## Releasing
+
+Releases are built by the `Release` workflow when a tag like `v0.0.1` is pushed. It needs the repository secret `TAURI_SIGNING_PRIVATE_KEY`, the private half of the key whose public half is in `src-tauri/tauri.conf.json`. Keep the private key out of the repository. Before tagging, set the same version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`.
+
 ## Writing
 
 README text, error messages and UI text are plain and short, in sentence case. No emoji, filler or marketing words.
