@@ -1,5 +1,6 @@
 mod commands;
 pub mod console;
+mod console_commands;
 pub mod entry;
 pub mod error;
 mod file_commands;
@@ -44,6 +45,7 @@ pub fn run() {
             commands::disconnect,
             commands::list_remote,
             commands::list_local,
+            console_commands::run_console_command,
             file_commands::local_create_folder,
             file_commands::local_rename,
             file_commands::local_delete,

@@ -32,6 +32,8 @@ pub struct ConnectedSession {
     server_id: String,
     directory: Directory,
     latency_ms: Option<u64>,
+    /// The server's greeting, for the console.
+    welcome: Option<String>,
 }
 
 #[derive(Clone, Serialize)]
@@ -156,6 +158,7 @@ pub async fn connect(
     let mut session = FtpSession::connect((*params).clone()).await?;
     let latency = session.ping().await.ok();
     let directory = with_timeout(session.list_directory(None)).await?;
+    let welcome = session.welcome().map(str::to_string);
 
     let handle = Arc::new(SessionHandle::new(session, params));
     let session_id = state.add_session(Arc::clone(&handle));
@@ -166,6 +169,7 @@ pub async fn connect(
         server_id,
         directory,
         latency_ms: latency.and_then(|elapsed| u64::try_from(elapsed.as_millis()).ok()),
+        welcome,
     })
 }
 
