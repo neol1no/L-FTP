@@ -33,6 +33,7 @@ import {
   type SortKey,
 } from "../../lib/sortEntries";
 import { ColumnHeader } from "./ColumnHeader";
+import { useMarqueeSelection } from "./useMarqueeSelection";
 import styles from "./FilePane.module.css";
 import { FileRow } from "./FileRow";
 import { PaneFooter } from "./PaneFooter";
@@ -205,6 +206,14 @@ export function FilePane({
       observer.disconnect();
     };
   }, [hasRows]);
+
+  const marquee = useMarqueeSelection({
+    listRef,
+    rowHeight: viewport.rowHeight,
+    names: visibleNames,
+    selection,
+    onSelect: select,
+  });
 
   const closeMenu = useCallback(() => {
     setMenu(null);
@@ -449,10 +458,18 @@ export function FilePane({
           setViewport((current) => ({ ...current, scrollTop }));
         }}
         onKeyDown={handleKeys}
+        onPointerDown={marquee.begin}
         onContextMenu={(event) => {
           openMenu(event, null);
         }}
       >
+        {marquee.box ? (
+          <div
+            className={styles.marquee}
+            aria-hidden="true"
+            style={{ top: marquee.box.top, height: marquee.box.height }}
+          />
+        ) : null}
         <div
           className={styles.spacer}
           aria-hidden="true"
@@ -475,7 +492,7 @@ export function FilePane({
               openEntry(entry);
             }}
             onClick={(event) => {
-              if (consumeDragClick()) {
+              if (consumeDragClick() || marquee.consumeClick()) {
                 return;
               }
               select(
@@ -490,7 +507,10 @@ export function FilePane({
               openMenu(event, entry);
             }}
             onPointerDown={(event) => {
-              if (event.button !== 0 || !location) {
+              const grabbedName = (event.target as HTMLElement).closest(
+                "[data-drag-handle]",
+              );
+              if (event.button !== 0 || !location || !grabbedName) {
                 return;
               }
               const dragged = selection.selected.has(entry.name)

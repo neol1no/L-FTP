@@ -55,7 +55,7 @@ export function FileRow({
       data-row-name={entry.name}
       data-drop-folder={dropFolder ?? undefined}
     >
-      <span className={styles.name}>
+      <span className={styles.name} data-drag-handle>
         <FileIcon name={entry.name} isDirectory={entry.isDirectory} />
         <span className={styles.label}>{entry.name}</span>
       </span>
