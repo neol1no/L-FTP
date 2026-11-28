@@ -27,6 +27,8 @@ pub enum AppError {
     SizeMismatch,
     #[error("Secure connection failed: {0}")]
     Tls(String),
+    #[error("Could not check for or install an update: {0}")]
+    Update(String),
     #[error("Could not read or write the saved settings: {0}")]
     Storage(String),
     #[error("The system keychain refused the request: {0}")]
@@ -61,6 +63,7 @@ impl AppError {
             Self::Network(_) => "network",
             Self::SizeMismatch => "size_mismatch",
             Self::Tls(_) => "tls",
+            Self::Update(_) => "update_failed",
             Self::Storage(_) => "storage",
             Self::Keychain(_) => "keychain",
             Self::Local { .. } => "local",

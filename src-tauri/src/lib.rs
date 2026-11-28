@@ -16,6 +16,7 @@ pub mod terminal;
 mod terminal_commands;
 mod transfer_commands;
 pub mod transfers;
+pub mod updates;
 mod window;
 
 use std::sync::Arc;
@@ -28,6 +29,7 @@ const DEFAULT_CONCURRENT_TRANSFERS: usize = 2;
 /// Starts the Tauri application and blocks until the last window closes.
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let config_folder = app.path().app_config_dir()?;
             let events = Arc::new(transfer_commands::WindowEvents {
@@ -58,6 +60,8 @@ pub fn run() {
             commands::list_remote,
             commands::list_local,
             commands::list_places,
+            updates::check_for_update,
+            updates::install_update,
             settings_commands::get_settings,
             settings_commands::save_settings,
             console_commands::run_console_command,

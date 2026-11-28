@@ -50,6 +50,18 @@
     "licenseFile": "../LICENSE",
     "publisher": "L-FTP",
     "homepage": "https://github.com/neol1no/L-FTP",
-    "longDescription": "An open-source FTP and FTPS desktop client with two panes, a transfer queue, an FTP console and a local terminal."
+    "longDescription": "An open-source FTP and FTPS desktop client with two panes, a transfer queue, an FTP console and a local terminal.",
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQwQzY5MTQzMjAzRTg1ODcKUldTSGhUNGdRNUhHUUtjSklZU0UwNHgvUjk0cE5zMGdrc0ZhNFJXSGlmZUIxK1haK2pWcEQ2YWYK",
+      "endpoints": [
+        "https://github.com/neol1no/L-FTP/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }
