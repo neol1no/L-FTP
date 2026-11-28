@@ -56,15 +56,43 @@ fn requested(signal: &mut watch::Receiver<Signal>) -> Signal {
 
 impl FtpSession {
     /// Size of a remote file, or None when the server has no such file.
+    ///
+    /// Some servers do not implement `SIZE` and answer 500 or 502. For those
+    /// the size comes from a listing of the folder instead.
     pub async fn file_size(&mut self, path: &str) -> Result<Option<u64>, AppError> {
         let path = argument(path)?;
-        match self.stream.size(path).await {
-            Ok(size) => Ok(Some(size as u64)),
-            Err(error) => match super::session::reply_code(&error) {
-                Some(550) => Ok(None),
-                _ => Err(map_ftp_error(error)),
-            },
+        if self.use_size {
+            match self.stream.size(path).await {
+                Ok(size) => return Ok(Some(size as u64)),
+                Err(error) if is_unsupported(&error) => self.use_size = false,
+                Err(error) => {
+                    return match super::session::reply_code(&error) {
+                        Some(550) => Ok(None),
+                        _ => Err(map_ftp_error(error)),
+                    };
+                }
+            }
         }
+        self.size_from_listing(path).await
+    }
+
+    async fn size_from_listing(&mut self, path: &str) -> Result<Option<u64>, AppError> {
+        let (folder, name) = match path.rsplit_once('/') {
+            Some(("", name)) => ("/", name),
+            Some((folder, name)) => (folder, name),
+            None => (".", path),
+        };
+        let listing = match self.list_path(Some(folder)).await {
+            Ok(listing) => listing,
+            // A folder that is not there holds no such file.
+            Err(AppError::ServerReply(reply)) if reply.starts_with("550") => return Ok(None),
+            Err(error) => return Err(error),
+        };
+        Ok(listing
+            .entries
+            .iter()
+            .find(|entry| entry.name == name && !entry.is_directory)
+            .and_then(|entry| entry.size))
     }
 
     pub async fn make_directory(&mut self, path: &str) -> Result<(), AppError> {
@@ -255,9 +283,11 @@ impl FtpSession {
         };
         Ok(Reply {
             code: response.status.code(),
-            text: super::validate::sanitize_display(&String::from_utf8_lossy(&response.body))
-                .trim()
-                .to_string(),
+            text: super::session::strip_reply_code(
+                &super::validate::sanitize_display(&String::from_utf8_lossy(&response.body)),
+                response.status.code(),
+            )
+            .to_string(),
         })
     }
 }

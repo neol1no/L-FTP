@@ -44,16 +44,32 @@ pub struct FtpSession {
     pub(super) stream: AsyncRustlsFtpStream,
     mode: Mode,
     use_mlsd: bool,
+    /// False once the server has said it does not know `SIZE`.
+    pub(super) use_size: bool,
     welcome: Option<String>,
+}
+
+/// Drops the status code a reply body repeats at its start, so it can be
+/// shown once with the code in front.
+pub(super) fn strip_reply_code(text: &str, code: u32) -> &str {
+    let trimmed = text.trim();
+    let digits = code.to_string();
+    match trimmed.strip_prefix(&digits) {
+        Some(rest) if rest.is_empty() || rest.starts_with([' ', '-']) => {
+            rest.trim_start_matches([' ', '-']).trim()
+        }
+        _ => trimmed,
+    }
 }
 
 fn reply_text(response: &suppaftp::types::Response) -> String {
     let body = String::from_utf8_lossy(&response.body);
-    let text: String = sanitize_display(&body)
+    let cleaned: String = sanitize_display(&body)
         .chars()
         .take(MAX_REPLY_LENGTH)
         .collect();
-    format!("{} {}", response.status.code(), text.trim())
+    let code = response.status.code();
+    format!("{code} {}", strip_reply_code(&cleaned, code))
 }
 
 pub(super) fn reply_code(error: &FtpError) -> Option<u32> {
@@ -177,6 +193,7 @@ impl FtpSession {
             stream,
             mode: Mode::ExtendedPassive,
             use_mlsd,
+            use_size: true,
             welcome,
         };
         if !params.start_folder.trim().is_empty() {
@@ -275,5 +292,33 @@ impl FtpSession {
 
     pub async fn disconnect(&mut self) {
         let _ = self.stream.quit().await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::strip_reply_code;
+
+    #[test]
+    fn removes_a_repeated_status_code() {
+        assert_eq!(
+            strip_reply_code("500 Unknown command", 500),
+            "Unknown command"
+        );
+        assert_eq!(
+            strip_reply_code("257 \"/\" is the current directory", 257),
+            "\"/\" is the current directory"
+        );
+        assert_eq!(
+            strip_reply_code("250-Folder changed", 250),
+            "Folder changed"
+        );
+    }
+
+    #[test]
+    fn keeps_text_that_only_starts_with_digits() {
+        assert_eq!(strip_reply_code("5000 files", 500), "5000 files");
+        assert_eq!(strip_reply_code("No such file", 550), "No such file");
+        assert_eq!(strip_reply_code("  ", 200), "");
     }
 }
