@@ -17,6 +17,7 @@ pub struct ServerOptions {
     pub no_mlsd: bool,
     pub max_connections: Option<u32>,
     pub no_rest: bool,
+    pub no_size: bool,
     pub throttle_kb_per_second: Option<u32>,
 }
 
@@ -61,6 +62,9 @@ impl TestServer {
         }
         if options.no_mlsd {
             command.arg("--no-mlsd");
+        }
+        if options.no_size {
+            command.arg("--no-size");
         }
         if options.no_rest {
             command.arg("--no-rest");
