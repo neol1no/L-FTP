@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import type { Encryption } from "./workspace";
 
 export interface SavedServer {
@@ -241,6 +241,26 @@ export const api = {
   pauseAllTransfers: () => call<undefined>("pause_all_transfers"),
   resumeAllTransfers: () => call<undefined>("resume_all_transfers"),
   clearFinishedTransfers: () => call<undefined>("clear_finished_transfers"),
+  terminalStart: (
+    folder: string,
+    columns: number,
+    rows: number,
+    onOutput: (bytes: Uint8Array) => void,
+  ) => {
+    const output = new Channel<ArrayBuffer>();
+    output.onmessage = (data) => {
+      onOutput(new Uint8Array(data));
+    };
+    return call<undefined>("terminal_start", {
+      folder,
+      columns,
+      rows,
+      output,
+    });
+  },
+  terminalWrite: (data: string) => call<undefined>("terminal_write", { data }),
+  terminalResize: (columns: number, rows: number) =>
+    call<undefined>("terminal_resize", { columns, rows }),
   runConsoleCommand: (sessionId: string, line: string, localFolder: string) =>
     call<ConsoleOutput>("run_console_command", {
       sessionId,

@@ -23,10 +23,6 @@ import type { DropTarget } from "./lib/dropTarget";
 import type { FileEntry } from "./lib/fileEntry";
 import { baseName } from "./lib/remotePath";
 import type { ServerTab, WorkspaceView } from "./lib/workspace";
-import {
-  PLACEHOLDER_SHELL_LINES,
-  PLACEHOLDER_SHELL_PROMPT,
-} from "./mock/shell";
 
 const LOCAL_PANE = "local";
 
@@ -235,12 +231,8 @@ export function App() {
         }}
         onNewConnection={connections.openDialog}
       />
-      {view === "terminal" ? (
-        <LocalTerminalView
-          lines={PLACEHOLDER_SHELL_LINES}
-          prompt={PLACEHOLDER_SHELL_PROMPT}
-        />
-      ) : (
+      <LocalTerminalView visible={view === "terminal"} folder={localFolder} />
+      {view === "terminal" ? null : (
         <>
           <main className={styles.panes}>
             <LocalPane
