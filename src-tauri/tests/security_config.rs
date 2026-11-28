@@ -59,7 +59,6 @@ fn no_plugin_gives_the_page_files_shell_or_network_access() {
         "tauri-plugin-fs",
         "tauri-plugin-http",
         "tauri-plugin-opener",
-        "tauri-plugin-updater",
         "tauri-plugin-process",
     ] {
         assert!(!manifest.contains(forbidden), "{forbidden} is a dependency");
@@ -72,8 +71,6 @@ fn nothing_reports_usage_back() {
     for telemetry in ["sentry", "analytics", "telemetry", "posthog", "mixpanel"] {
         assert!(!manifest.contains(telemetry), "{telemetry} is a dependency");
     }
-    let config = read_json("tauri.conf.json");
-    assert!(config["plugins"]["updater"].is_null());
 }
 
 #[test]
@@ -82,4 +79,35 @@ fn certificate_checking_is_not_switched_off() {
     assert!(source.contains("WebPkiServerVerifier"));
     assert!(!source.contains("NoCertificateVerification"));
     assert!(!source.contains("danger_accept_invalid"));
+}
+
+#[test]
+fn updates_come_only_from_signed_releases_of_this_repository() {
+    let config = read_json("tauri.conf.json");
+    let updater = &config["plugins"]["updater"];
+
+    let public_key = updater["pubkey"].as_str().expect("a public key");
+    assert!(public_key.len() > 40, "the updater needs a signature key");
+
+    let endpoints = updater["endpoints"].as_array().expect("endpoints");
+    assert!(!endpoints.is_empty());
+    for endpoint in endpoints {
+        let url = endpoint.as_str().expect("a string");
+        assert!(
+            url.starts_with("https://github.com/neol1no/L-FTP/releases/"),
+            "unexpected update source {url}"
+        );
+    }
+    assert_eq!(config["bundle"]["createUpdaterArtifacts"], true);
+}
+
+#[test]
+fn the_window_cannot_call_the_updater_plugin_directly() {
+    // The app checks for and installs updates through its own commands, so the
+    // page needs no updater permission.
+    let capability = read_json("capabilities/default.json");
+    let permissions = capability["permissions"].as_array().expect("permissions");
+    assert!(permissions
+        .iter()
+        .all(|permission| !permission.as_str().unwrap_or("").starts_with("updater:")));
 }
