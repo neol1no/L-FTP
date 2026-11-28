@@ -1,4 +1,10 @@
-# ftp-client
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner-light.png">
+    <img alt="L-FTP: open-source FTP and FTPS desktop client" src=".github/assets/banner-dark.png" width="100%">
+  </picture>
+</p>
 
 An open-source FTP and FTPS desktop client with a two-pane file view, a transfer queue, an FTP console and a local terminal. Built with Tauri 2, React and Rust. Windows 10 and 11 first.
 
@@ -65,4 +71,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as described in
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The brand assets in `assets/brand` are under the same license.
