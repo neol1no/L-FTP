@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
+  type ReactNode,
 } from "react";
 import {
   ContextMenu,
@@ -77,6 +78,8 @@ interface FilePaneProps {
   consumeDragClick: () => boolean;
   /** Replaces the rows when the pane cannot show a folder, such as when disconnected. */
   blocked?: BlockedState;
+  /** Shortcuts shown to the left of the list, when the pane has any. */
+  sidebar?: { open: boolean; content: ReactNode; onToggle: () => void };
 }
 
 const OVERSCAN_ROWS = 8;
@@ -111,6 +114,7 @@ export function FilePane({
   onDragStart,
   consumeDragClick,
   blocked,
+  sidebar,
 }: FilePaneProps) {
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [direction, setDirection] = useState<SortDirection>("ascending");
@@ -555,13 +559,20 @@ export function FilePane({
         query={query}
         onQueryChange={setQuery}
         onToggleSearch={toggleSearch}
+        sidebarOpen={sidebar ? sidebar.open : null}
+        onToggleSidebar={sidebar?.onToggle ?? null}
       />
-      <ColumnHeader
-        sortKey={sortKey}
-        direction={direction}
-        onSort={changeSort}
-      />
-      {rows()}
+      <div className={styles.content}>
+        {sidebar?.open ? sidebar.content : null}
+        <div className={styles.main}>
+          <ColumnHeader
+            sortKey={sortKey}
+            direction={direction}
+            onSort={changeSort}
+          />
+          {rows()}
+        </div>
+      </div>
       <PaneFooter
         summary={summary()}
         transferLabel={

@@ -1,11 +1,36 @@
-import { useCallback, useMemo, type PointerEvent } from "react";
-import { api } from "../../lib/api";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type PointerEvent,
+} from "react";
+import { api, type Place } from "../../lib/api";
 import type { FileEntry } from "../../lib/fileEntry";
 import { fromLocal } from "../../lib/locations";
 import { joinPath } from "../../lib/remotePath";
 import { FilePane, type DragStart } from "./FilePane";
+import { PlacesSidebar } from "./PlacesSidebar";
 import type { PaneActions } from "./useEntryActions";
 import { useDirectory } from "./useDirectory";
+
+const SIDEBAR_KEY = "lftp.placesOpen";
+
+function readSidebarPreference(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) !== "false";
+  } catch {
+    return true;
+  }
+}
+
+function rememberSidebarPreference(open: boolean) {
+  try {
+    localStorage.setItem(SIDEBAR_KEY, String(open));
+  } catch {
+    // A blocked store only means the choice is not remembered.
+  }
+}
 
 interface LocalPaneProps {
   refreshSignal: number;
@@ -30,6 +55,17 @@ export function LocalPane({
   );
   const directory = useDirectory(load, null, null, refreshSignal);
   const folder = directory.state.location?.path;
+  const [places, setPlaces] = useState<readonly Place[]>([]);
+  const [sidebarOpen, setSidebarOpen] = useState(readSidebarPreference);
+
+  useEffect(() => {
+    void api.listPlaces().then(setPlaces);
+  }, []);
+
+  function toggleSidebar() {
+    setSidebarOpen(!sidebarOpen);
+    rememberSidebarPreference(!sidebarOpen);
+  }
 
   const actions = useMemo<PaneActions | null>(() => {
     if (folder === undefined) {
@@ -70,6 +106,17 @@ export function LocalPane({
       onFolderChange={onFolderChange}
       onDragStart={onDragStart}
       consumeDragClick={consumeDragClick}
+      sidebar={{
+        open: sidebarOpen,
+        onToggle: toggleSidebar,
+        content: (
+          <PlacesSidebar
+            places={places}
+            currentPath={folder ?? null}
+            onOpen={directory.open}
+          />
+        ),
+      }}
     />
   );
 }

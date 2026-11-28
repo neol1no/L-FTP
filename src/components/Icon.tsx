@@ -57,6 +57,37 @@ const ICONS = {
     content: <path d="M5.5 3.5v9M10.5 3.5v9" />,
   },
   play: { viewBox: 16, content: <path d="M5 3.5v9l7.5-4.5z" /> },
+  sidebar: {
+    viewBox: 16,
+    content: <path d="M2.5 3.5h11v9h-11zM6.5 3.5v9" />,
+  },
+  home: { viewBox: 16, content: <path d="M2.5 8 8 3l5.5 5M4 7v6h8V7" /> },
+  desktop: {
+    viewBox: 16,
+    content: <path d="M2 3.5h12v8H2zM6 14h4M8 11.5V14" />,
+  },
+  documents: {
+    viewBox: 16,
+    content: <path d="M4 2.5h5.5L12 5v8.5H4zM9.5 2.5V5H12" />,
+  },
+  pictures: {
+    viewBox: 16,
+    content: <path d="M2.5 3.5h11v9h-11zM2.5 10.5 6 7.5l3 2.5 2-1.5 2.5 2" />,
+  },
+  music: {
+    viewBox: 16,
+    content: (
+      <path d="M6 11.5v-7l6-1.5v7M6 11.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM12 10a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z" />
+    ),
+  },
+  videos: {
+    viewBox: 16,
+    content: <path d="M2 4.5h8v7H2zM10 7l4-2v6l-4-2" />,
+  },
+  drive: {
+    viewBox: 16,
+    content: <path d="M2.5 9.5h11v3h-11zM2.5 9.5 4 4h8l1.5 5.5M11 11h.01" />,
+  },
   "chevron-down": { viewBox: 16, content: <path d="m4 6 4 4 4-4" /> },
   "chevron-up": { viewBox: 16, content: <path d="m4 10 4-4 4 4" /> },
   warning: {

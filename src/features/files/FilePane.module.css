@@ -52,3 +52,16 @@
     color-mix(in srgb, var(--color-accent) 60%, transparent);
   pointer-events: none;
 }
+
+.content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}

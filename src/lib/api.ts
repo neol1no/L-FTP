@@ -123,6 +123,23 @@ export interface ConsoleOutput {
   folder: string | null;
 }
 
+export type PlaceKind =
+  | "thispc"
+  | "home"
+  | "desktop"
+  | "documents"
+  | "downloads"
+  | "pictures"
+  | "music"
+  | "videos"
+  | "drive";
+
+export interface Place {
+  name: string;
+  path: string;
+  kind: PlaceKind;
+}
+
 export interface LocalItem {
   parent: string;
   name: string;
@@ -281,6 +298,7 @@ export const api = {
     call<string>("remote_rename", { sessionId, path, newName }),
   remoteDelete: (sessionId: string, folder: string, entries: EntrySpec[]) =>
     call<undefined>("remote_delete", { sessionId, folder, entries }),
+  listPlaces: () => call<Place[]>("list_places"),
   listLocal: (path: string | null) =>
     call<LocalDirectory>("list_local", { path }),
 };

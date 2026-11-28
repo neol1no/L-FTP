@@ -16,6 +16,9 @@ interface PaneToolbarProps {
   query: string;
   onQueryChange: (query: string) => void;
   onToggleSearch: () => void;
+  /** Null when the pane has no sidebar to show or hide. */
+  sidebarOpen: boolean | null;
+  onToggleSidebar: (() => void) | null;
 }
 
 export function PaneToolbar({
@@ -31,9 +34,18 @@ export function PaneToolbar({
   query,
   onQueryChange,
   onToggleSearch,
+  sidebarOpen,
+  onToggleSidebar,
 }: PaneToolbarProps) {
   return (
     <div className={styles.toolbar}>
+      {onToggleSidebar ? (
+        <IconButton
+          icon="sidebar"
+          label={sidebarOpen ? "Hide places" : "Show places"}
+          onClick={onToggleSidebar}
+        />
+      ) : null}
       <IconButton
         icon="back"
         label="Back"
