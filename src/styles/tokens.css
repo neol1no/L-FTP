@@ -67,3 +67,98 @@
   --size-column-size: 72px;
   --size-column-modified: 96px;
 }
+
+/*
+ * Accents and themes. The :root block above is the default: the dark theme
+ * with the violet accent. Terminal areas stay dark in every theme, because
+ * terminal programs choose their colors for a dark background.
+ */
+
+:root[data-accent="blue"] {
+  --color-accent: #8cc4ff;
+}
+
+:root[data-accent="green"] {
+  --color-accent: #7fdcc0;
+}
+
+:root[data-accent="orange"] {
+  --color-accent: #ffb88a;
+}
+
+:root[data-accent="blue"],
+:root[data-accent="green"],
+:root[data-accent="orange"] {
+  --color-row-selected: color-mix(
+    in srgb,
+    var(--color-accent) 20%,
+    var(--color-panel)
+  );
+}
+
+:root[data-theme="midnight"] {
+  --color-background: #000000;
+  --color-panel: #0b0b0e;
+  --color-border: #1c1b23;
+  --color-raised: #14131a;
+  --color-raised-border: #2a2833;
+  --color-hover: #17161d;
+  --color-segment-active: #201e2b;
+  --color-backdrop: rgb(0 0 0 / 70%);
+}
+
+:root[data-theme="midnight"][data-accent="violet"] {
+  --color-row-selected: #2a2540;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --color-background: #ebeaf2;
+  --color-panel: #ffffff;
+  --color-border: #dddbe7;
+  --color-raised: #f5f4fa;
+  --color-raised-border: #cfcddc;
+  --color-hover: #eeedf5;
+  --color-segment-active: #e4e1f1;
+  --color-text: #1c1a26;
+  --color-text-muted: #5e5a72;
+  --color-text-faint: #8d89a0;
+  --color-accent: #5b46d6;
+  --color-on-accent: #ffffff;
+  --color-row-selected: color-mix(in srgb, var(--color-accent) 14%, #ffffff);
+  --color-row-selected-meta: #3a3070;
+  --color-success: #0d7a52;
+  --color-success-background: #d8f2e6;
+  --color-warning: #b4440f;
+  --color-warning-background: #fde6dc;
+  --color-badge: #d9d4f0;
+  --color-backdrop: rgb(24 20 40 / 38%);
+  --color-status-online: #1fb67a;
+  --color-status-offline: #a8a4ba;
+
+  --badge-html-background: #ffe3d6;
+  --badge-html-text: #b4440f;
+  --badge-css-background: #dbe9ff;
+  --badge-css-text: #1d5fb8;
+  --badge-script-background: #fff0c2;
+  --badge-script-text: #8a6a00;
+  --badge-image-background: #d4f2e6;
+  --badge-image-text: #0d7a52;
+  --badge-video-background: #fbdceb;
+  --badge-video-text: #b0306f;
+  --badge-other-background: #e6e4ee;
+  --badge-other-text: #58546a;
+}
+
+:root[data-theme="light"][data-accent="blue"] {
+  --color-accent: #1f6fd1;
+}
+
+:root[data-theme="light"][data-accent="green"] {
+  --color-accent: #0d8a62;
+}
+
+:root[data-theme="light"][data-accent="orange"] {
+  --color-accent: #c2561a;
+}
