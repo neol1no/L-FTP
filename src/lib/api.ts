@@ -108,6 +108,13 @@ export interface PlanSummary {
   conflicts: ConflictInfo[];
 }
 
+export interface LocalItem {
+  parent: string;
+  name: string;
+  isDirectory: boolean;
+  size: number | null;
+}
+
 export type ErrorCode =
   | "unreachable"
   | "login_failed"
@@ -219,6 +226,20 @@ export const api = {
   pauseAllTransfers: () => call<undefined>("pause_all_transfers"),
   resumeAllTransfers: () => call<undefined>("resume_all_transfers"),
   clearFinishedTransfers: () => call<undefined>("clear_finished_transfers"),
+  localCreateFolder: (parent: string, name: string) =>
+    call<string>("local_create_folder", { parent, name }),
+  localRename: (path: string, newName: string) =>
+    call<string>("local_rename", { path, newName }),
+  localDelete: (folder: string, names: string[]) =>
+    call<undefined>("local_delete", { folder, names }),
+  describeLocalPaths: (paths: string[]) =>
+    call<LocalItem[]>("describe_local_paths", { paths }),
+  remoteCreateFolder: (sessionId: string, parent: string, name: string) =>
+    call<string>("remote_create_folder", { sessionId, parent, name }),
+  remoteRename: (sessionId: string, path: string, newName: string) =>
+    call<string>("remote_rename", { sessionId, path, newName }),
+  remoteDelete: (sessionId: string, folder: string, entries: EntrySpec[]) =>
+    call<undefined>("remote_delete", { sessionId, folder, entries }),
   listLocal: (path: string | null) =>
     call<LocalDirectory>("list_local", { path }),
 };
