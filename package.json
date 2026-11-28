@@ -1,5 +1,6 @@
 {
   "name": "ftp-client",
+  "description": "FTP and FTPS desktop client",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -36,5 +37,12 @@
     "vite": "8.4.0",
     "vitest": "5.1.2"
   },
-  "packageManager": "pnpm@12.3.4"
+  "packageManager": "pnpm@12.3.4",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/neol1no/L-FTP.git"
+  },
+  "bugs": {
+    "url": "https://github.com/neol1no/L-FTP/issues"
+  }
 }
