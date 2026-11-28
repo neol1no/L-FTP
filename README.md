@@ -27,6 +27,12 @@
 
 An open-source FTP and FTPS desktop client with a two-pane file view, a transfer queue, an FTP console and a local terminal. Built with Tauri 2, React and Rust. Windows 10 and 11 first.
 
+<p align="center">
+  <img alt="The L-FTP main window with a local folder on the left, a server folder on the right and the FTP console below" src=".github/assets/screenshot.png" width="100%">
+</p>
+
+<p align="center"><sub>Screenshot with sample files and a made-up server.</sub></p>
+
 ## Features
 
 - Saved servers. Passwords are kept in the Windows Credential Manager and never written to files or logs.
