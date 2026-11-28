@@ -1,4 +1,6 @@
-:root {
+:root,
+[data-theme="dark"],
+[data-theme="midnight"] {
   --color-background: #131218;
   --color-panel: #1c1b24;
   --color-terminal: #121117;
@@ -74,21 +76,21 @@
  * terminal programs choose their colors for a dark background.
  */
 
-:root[data-accent="blue"] {
+[data-accent="blue"] {
   --color-accent: #8cc4ff;
 }
 
-:root[data-accent="green"] {
+[data-accent="green"] {
   --color-accent: #7fdcc0;
 }
 
-:root[data-accent="orange"] {
+[data-accent="orange"] {
   --color-accent: #ffb88a;
 }
 
-:root[data-accent="blue"],
-:root[data-accent="green"],
-:root[data-accent="orange"] {
+[data-accent="blue"],
+[data-accent="green"],
+[data-accent="orange"] {
   --color-row-selected: color-mix(
     in srgb,
     var(--color-accent) 20%,
@@ -96,7 +98,7 @@
   );
 }
 
-:root[data-theme="midnight"] {
+[data-theme="midnight"] {
   --color-background: #000000;
   --color-panel: #0b0b0e;
   --color-border: #1c1b23;
@@ -107,11 +109,11 @@
   --color-backdrop: rgb(0 0 0 / 70%);
 }
 
-:root[data-theme="midnight"][data-accent="violet"] {
+[data-theme="midnight"][data-accent="violet"] {
   --color-row-selected: #2a2540;
 }
 
-:root[data-theme="light"] {
+[data-theme="light"] {
   color-scheme: light;
 
   --color-background: #ebeaf2;
@@ -151,14 +153,14 @@
   --badge-other-text: #58546a;
 }
 
-:root[data-theme="light"][data-accent="blue"] {
+[data-theme="light"][data-accent="blue"] {
   --color-accent: #1f6fd1;
 }
 
-:root[data-theme="light"][data-accent="green"] {
+[data-theme="light"][data-accent="green"] {
   --color-accent: #0d8a62;
 }
 
-:root[data-theme="light"][data-accent="orange"] {
+[data-theme="light"][data-accent="orange"] {
   --color-accent: #c2561a;
 }
