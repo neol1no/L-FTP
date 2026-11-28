@@ -9,6 +9,8 @@ pub mod ftp;
 pub mod local;
 pub mod places;
 pub mod servers;
+pub mod settings;
+mod settings_commands;
 mod state;
 pub mod terminal;
 mod terminal_commands;
@@ -32,7 +34,14 @@ pub fn run() {
                 app: app.handle().clone(),
             });
             let engine = TransferEngine::new(events, DEFAULT_CONCURRENT_TRANSFERS);
-            app.manage(state::AppState::new(config_folder, engine));
+            let state = state::AppState::new(config_folder, engine);
+            // A damaged settings file must not stop the app from opening.
+            if let Ok(settings) = state.settings.load() {
+                state
+                    .engine
+                    .set_concurrency(usize::from(settings.concurrent_transfers));
+            }
+            app.manage(state);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -49,6 +58,8 @@ pub fn run() {
             commands::list_remote,
             commands::list_local,
             commands::list_places,
+            settings_commands::get_settings,
+            settings_commands::save_settings,
             console_commands::run_console_command,
             terminal_commands::terminal_start,
             terminal_commands::terminal_write,

@@ -1,4 +1,4 @@
-mod json_file;
+pub(crate) mod json_file;
 pub mod keychain;
 pub mod model;
 pub mod store;

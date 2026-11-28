@@ -8,6 +8,7 @@ use crate::error::AppError;
 use crate::ftp::session::{ConnectParams, FtpSession};
 use crate::servers::store::ServerStore;
 use crate::servers::trust::TrustStore;
+use crate::settings::SettingsStore;
 use crate::terminal::Terminal;
 use crate::transfers::engine::TransferEngine;
 use crate::transfers::plan::Plan;
@@ -47,6 +48,7 @@ impl SessionHandle {
 pub struct AppState {
     pub servers: ServerStore,
     pub trust: TrustStore,
+    pub settings: SettingsStore,
     pub engine: TransferEngine,
     pub terminal: Mutex<Option<Terminal>>,
     plans: Mutex<HashMap<String, Plan>>,
@@ -61,6 +63,7 @@ impl AppState {
             plans: Mutex::new(HashMap::new()),
             servers: ServerStore::new(config_folder.join("servers.json")),
             trust: TrustStore::new(config_folder.join("trusted_certificates.json")),
+            settings: SettingsStore::new(config_folder.join("settings.json")),
             sessions: Mutex::new(HashMap::new()),
         }
     }
