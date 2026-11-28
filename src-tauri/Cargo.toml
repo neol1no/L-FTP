@@ -1,6 +1,6 @@
 [package]
 name = "ftp-client"
-version = "0.1.0"
+version = "0.0.1"
 description = "FTP and FTPS desktop client"
 edition = "2021"
 license = "MIT"

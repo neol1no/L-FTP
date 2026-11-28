@@ -2,7 +2,7 @@
   "name": "ftp-client",
   "description": "FTP and FTPS desktop client",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.0.1",
   "type": "module",
   "license": "MIT",
   "scripts": {
