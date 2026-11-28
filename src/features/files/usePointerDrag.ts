@@ -5,7 +5,11 @@ import {
   useState,
   type PointerEvent,
 } from "react";
-import { dropTargetAt, type DropTarget } from "../../lib/dropTarget";
+import {
+  describeDestination,
+  dropTargetAt,
+  type DropTarget,
+} from "../../lib/dropTarget";
 import type { DragStart } from "./FilePane";
 
 const DRAG_THRESHOLD_PX = 6;
@@ -15,6 +19,19 @@ export interface ActiveDrag {
   x: number;
   y: number;
   hoverPane: string | null;
+  /** Where a drop would go, in words, or null when it would go nowhere. */
+  destination: string | null;
+}
+
+function markDropFolder(target: DropTarget | null, element: Element | null) {
+  document.querySelectorAll("[data-drop-active]").forEach((marked) => {
+    marked.removeAttribute("data-drop-active");
+  });
+  if (target?.folder) {
+    element
+      ?.closest("[data-drop-folder]")
+      ?.setAttribute("data-drop-active", "");
+  }
 }
 
 function describeDrag(drag: DragStart): string {
@@ -58,11 +75,17 @@ export function usePointerDrag(
         return;
       }
       started = true;
+      const target = dropTargetAt(move.clientX, move.clientY);
+      markDropFolder(
+        target?.paneId === drag.paneId ? null : target,
+        document.elementFromPoint(move.clientX, move.clientY),
+      );
       setActive({
         label: describeDrag(drag),
         x: move.clientX,
         y: move.clientY,
-        hoverPane: dropTargetAt(move.clientX, move.clientY)?.paneId ?? null,
+        hoverPane: target?.paneId ?? null,
+        destination: describeDestination(drag.paneId, target),
       });
     }
 
@@ -72,6 +95,7 @@ export function usePointerDrag(
       window.removeEventListener("pointercancel", onCancel);
       window.removeEventListener("keydown", onKey);
       stop.current = null;
+      markDropFolder(null, null);
       setActive(null);
       if (started) {
         suppressClick.current = true;

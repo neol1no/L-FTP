@@ -43,3 +43,8 @@
 .row[aria-selected="true"] .meta {
   color: var(--color-row-selected-meta);
 }
+
+.row[data-drop-active] {
+  background: var(--color-row-selected);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}

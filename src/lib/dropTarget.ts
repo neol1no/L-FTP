@@ -20,3 +20,16 @@ export function dropTargetAt(
   const folder = element?.closest<HTMLElement>("[data-drop-folder]");
   return { paneId, folder: folder?.dataset.dropFolder ?? null };
 }
+
+/** Says where a drop would go, or null when it would go nowhere useful. */
+export function describeDestination(
+  sourcePaneId: string,
+  target: DropTarget | null,
+): string | null {
+  if (!target || target.paneId === sourcePaneId) {
+    return null;
+  }
+  const verb = target.paneId === "local" ? "Download" : "Upload";
+  const place = target.folder?.split("/").filter(Boolean).pop();
+  return place ? `${verb} to ${place}` : `${verb} to this folder`;
+}

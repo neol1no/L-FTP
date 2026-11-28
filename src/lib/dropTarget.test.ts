@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dropTargetAt } from "./dropTarget";
+import { describeDestination, dropTargetAt } from "./dropTarget";
 
 function pageWith(markup: string) {
   document.body.innerHTML = markup;
@@ -31,5 +31,23 @@ describe("dropTargetAt", () => {
       '<section data-pane-id="none"><div id="hit"></div></section>',
     );
     expect(dropTargetAt(0, 0, empty)).toBeNull();
+  });
+});
+
+describe("describeDestination", () => {
+  it("names the folder a drop would land in", () => {
+    expect(
+      describeDestination("local", { paneId: "s1", folder: "/pub/docs" }),
+    ).toBe("Upload to docs");
+    expect(describeDestination("s1", { paneId: "local", folder: null })).toBe(
+      "Download to this folder",
+    );
+  });
+
+  it("says nothing over the pane the drag came from or over nothing", () => {
+    expect(
+      describeDestination("s1", { paneId: "s1", folder: null }),
+    ).toBeNull();
+    expect(describeDestination("s1", null)).toBeNull();
   });
 });

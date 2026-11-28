@@ -24,3 +24,14 @@
     transform: scale(0.94);
   }
 }
+
+.ghost {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.destination {
+  color: var(--color-accent);
+  font-size: var(--font-size-small);
+}
