@@ -17,6 +17,9 @@ import { useExternalDrop } from "./features/files/useExternalDrop";
 import { usePointerDrag } from "./features/files/usePointerDrag";
 import { ConflictDialog } from "./features/transfers/ConflictDialog";
 import { useTransferFlow } from "./features/transfers/useTransferFlow";
+import { UpdateBanner } from "./features/updates/UpdateBanner";
+import { UpdateControls } from "./features/updates/UpdateControls";
+import { useUpdates } from "./features/updates/useUpdates";
 import { SettingsDialog } from "./features/settings/SettingsDialog";
 import { useSettings } from "./features/settings/useSettings";
 import { LocalTerminalView } from "./features/terminal/LocalTerminalView";
@@ -33,6 +36,11 @@ export function App() {
   const transfers = useTransfers();
   const settings = useSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const updates = useUpdates({
+    loaded: settings.loaded,
+    checkForUpdates: settings.settings.checkForUpdates,
+    installUpdatesAutomatically: settings.settings.installUpdatesAutomatically,
+  });
   const flow = useTransferFlow();
   const consoles = useConsoles(connections.sessions);
   const [localFolder, setLocalFolder] = useState<string | null>(null);
@@ -238,6 +246,7 @@ export function App() {
           setSettingsOpen(true);
         }}
       />
+      <UpdateBanner updates={updates} />
       <LocalTerminalView visible={view === "terminal"} folder={localFolder} />
       {view === "terminal" ? null : (
         <>
@@ -291,7 +300,7 @@ export function App() {
       {settingsOpen ? (
         <SettingsDialog
           settings={settings}
-          updates={null}
+          updates={<UpdateControls updates={updates} />}
           onClose={() => {
             setSettingsOpen(false);
           }}

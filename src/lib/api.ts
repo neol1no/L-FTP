@@ -149,6 +149,13 @@ export interface Settings {
   installUpdatesAutomatically: boolean;
 }
 
+export interface UpdateStatus {
+  available: boolean;
+  currentVersion: string;
+  version: string | null;
+  notes: string | null;
+}
+
 export interface LocalItem {
   parent: string;
   name: string;
@@ -169,6 +176,7 @@ export type ErrorCode =
   | "tls"
   | "storage"
   | "keychain"
+  | "update_failed"
   | "local"
   | "invalid_input"
   | "unknown";
@@ -307,6 +315,8 @@ export const api = {
     call<string>("remote_rename", { sessionId, path, newName }),
   remoteDelete: (sessionId: string, folder: string, entries: EntrySpec[]) =>
     call<undefined>("remote_delete", { sessionId, folder, entries }),
+  checkForUpdate: () => call<UpdateStatus>("check_for_update"),
+  installUpdate: () => call<undefined>("install_update"),
   getSettings: () => call<Settings>("get_settings"),
   saveSettings: (settings: Settings) =>
     call<Settings>("save_settings", { settings }),
