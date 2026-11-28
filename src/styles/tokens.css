@@ -25,6 +25,11 @@
   --color-terminal-text: #dcd9e8;
   --color-terminal-dim: #9490a8;
 
+  --mark-tile: #111113;
+  --mark-top: #ffffff;
+  --mark-left: #e6e6ec;
+  --mark-right: #b3b3bf;
+
   --badge-html-background: #43302a;
   --badge-html-text: #ffb597;
   --badge-css-background: #253650;
