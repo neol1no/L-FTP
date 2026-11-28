@@ -4,6 +4,14 @@
   border-radius: var(--radius-small);
   box-shadow: inset 0 0 0 1px var(--color-raised-border);
   font-weight: 500;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    filter var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .button:hover:not(:disabled) {

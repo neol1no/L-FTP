@@ -5,6 +5,14 @@
   border-radius: var(--radius-row);
   color: var(--color-text-muted);
   font-weight: 500;
+  transition:
+    background-color var(--duration-base) var(--ease-out),
+    color var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+.tab:hover {
+  color: var(--color-text);
 }
 
 .tab[data-active="true"] {
@@ -28,6 +36,7 @@
 
 .close {
   height: 100%;
+  transition: color var(--duration-fast) var(--ease-out);
   padding: 0 10px 0 6px;
   border-radius: var(--radius-row);
   color: var(--color-text-muted);

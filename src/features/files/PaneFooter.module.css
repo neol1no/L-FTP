@@ -20,6 +20,25 @@
   background: var(--color-accent);
   color: var(--color-on-accent);
   font-weight: 600;
+  animation: transfer-in var(--duration-base) var(--ease-out);
+  transition:
+    filter var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.transfer:hover {
+  filter: brightness(1.08);
+}
+
+.transfer:active {
+  transform: scale(0.97);
+}
+
+@keyframes transfer-in {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
 }
 
 .latency {

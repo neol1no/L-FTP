@@ -15,8 +15,26 @@
   flex-direction: column;
 }
 
+.dialog {
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+
 .dialog::backdrop {
   background: var(--color-backdrop);
+  transition: background-color var(--duration-base) var(--ease-out);
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  .dialog[open]::backdrop {
+    background-color: transparent;
+  }
 }
 
 .title {

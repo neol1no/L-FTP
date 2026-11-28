@@ -38,3 +38,19 @@
   margin: 4px 2px;
   background: var(--color-raised-border);
 }
+
+.menu {
+  transform-origin: top left;
+  animation: menu-in var(--duration-fast) var(--ease-out);
+}
+
+.item {
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}

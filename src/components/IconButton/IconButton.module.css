@@ -7,6 +7,14 @@
   justify-content: center;
   border-radius: var(--radius-small);
   color: var(--color-text-muted);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.92);
 }
 
 .button:hover:not(:disabled) {

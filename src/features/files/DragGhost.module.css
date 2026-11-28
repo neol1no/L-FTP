@@ -13,3 +13,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.ghost {
+  animation: ghost-in var(--duration-fast) var(--ease-out);
+}
+
+@keyframes ghost-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}

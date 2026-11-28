@@ -9,6 +9,9 @@
   border-radius: var(--radius-row);
   text-align: left;
   user-select: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    filter var(--duration-fast) var(--ease-out);
 }
 
 .row:hover {
