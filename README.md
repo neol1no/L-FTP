@@ -2,15 +2,21 @@
 
 An open-source FTP and FTPS desktop client with a two-pane file view, a transfer queue, an FTP console and a local terminal. Built with Tauri 2, React and Rust. Windows 10 and 11 first.
 
-This project is under development. Connecting, certificate trust and browsing local and server folders work. Transfers, file operations, the FTP console and the local terminal are not built yet.
+## Features
 
-## What works
-
-- Saved servers. Passwords are kept in the Windows Credential Manager and never written to files.
-- Explicit FTPS (default) and plain FTP. Plain FTP needs a confirmation per server and shows a warning badge.
-- Certificate checks. An untrusted certificate shows its host, issuer, expiry and SHA-256 fingerprint. Trust is stored per host and port, and the app asks again if the fingerprint changes.
+- Saved servers. Passwords are kept in the Windows Credential Manager and never written to files or logs.
+- Explicit FTPS by default, and plain FTP with a per-server confirmation and a warning badge.
+- Certificate checks. An untrusted certificate shows its host, issuer, expiry and SHA-256 fingerprint. Trust is stored per host and port, and the app asks again if the fingerprint changes. It never falls back to plain FTP.
 - Passive mode with EPSV, falling back to PASV. Listings use MLSD, falling back to LIST.
-- Keepalive with NOOP, which also gives the latency shown in the server pane.
+- Two panes with sorting, filtering, Explorer-style selection, keyboard shortcuts, a context menu, and drag and drop between panes and in from Explorer. Folders with 10,000 entries scroll smoothly because only the visible rows are drawn.
+- New folder, rename and delete, locally and on the server.
+- A transfer queue with two connections at a time, progress and speed, pause, resume with `REST`, cancel and retry. Downloads go to a `.part` file first, and the final size is checked. Conflicts ask for overwrite, skip or keep both, with an option to apply the answer to all.
+- An FTP console per server: `help`, `ls`, `cd`, `pwd`, `get`, `put`, `mkdir`, `rmdir`, `rm`, `mv`, `clear` and `quote`. Passwords are masked.
+- A local PowerShell terminal in the local pane's folder. It keeps running when you switch tabs and ends when the app closes.
+
+## Install
+
+Download the installer from the artifacts of a CI run on the Actions tab. There are no tagged releases yet.
 
 ## Build from source
 
@@ -18,7 +24,8 @@ Requirements: Node.js 24, pnpm, a stable Rust toolchain and the [Tauri prerequis
 
 ```sh
 pnpm install
-pnpm tauri dev
+pnpm tauri dev      # run the app
+pnpm tauri build    # build the installer
 ```
 
 ## Checks
@@ -39,5 +46,16 @@ python -m venv .venv
 .venv/Scripts/python -m pip install pyftpdlib pyOpenSSL
 ```
 
-The tests use `.venv` when it exists. Set `FTP_TEST_PYTHON` to use another interpreter.
+The tests use `.venv` when it exists. Set `FTP_TEST_PYTHON` to use another interpreter. The terminal tests need PowerShell.
+
+## Security
+
+Everything a server sends is treated as hostile.
+
+- Names with path separators, `..`, control characters, Windows device names or characters Windows forbids are hidden from listings and refused for downloads. A download cannot write outside the chosen folder, and it refuses to go through a link or junction.
+- FTP commands are never built from text that contains a line break.
+- Terminal escape sequences are stripped from server replies before they are shown.
+- Nothing from a server is ever written to the terminal's input.
+- The window has the Tauri core permissions only, a strict content security policy, and no file, shell or network plugin. The frontend calls narrow typed commands.
+- There is no telemetry and no auto-update.
 
