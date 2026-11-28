@@ -41,3 +41,22 @@ export function selectOnClick(
 
   return { selected: new Set([clicked]), anchor: clicked };
 }
+
+/** The name one step away from `current` in the visible order, staying inside the list. */
+export function stepFrom(
+  visibleNames: readonly string[],
+  current: string | null,
+  step: number,
+): string | null {
+  if (visibleNames.length === 0) {
+    return null;
+  }
+  const index = current === null ? -1 : visibleNames.indexOf(current);
+  if (index === -1) {
+    return step > 0
+      ? (visibleNames[0] ?? null)
+      : (visibleNames[visibleNames.length - 1] ?? null);
+  }
+  const next = Math.min(visibleNames.length - 1, Math.max(0, index + step));
+  return visibleNames[next] ?? null;
+}

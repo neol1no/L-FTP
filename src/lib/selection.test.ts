@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_SELECTION, selectOnClick } from "./selection";
+import { EMPTY_SELECTION, selectOnClick, stepFrom } from "./selection";
 
 const names = ["a", "b", "c", "d", "e"];
 const plain = { ctrl: false, shift: false };
@@ -63,5 +63,24 @@ describe("selectOnClick", () => {
       },
     );
     expect([...state.selected]).toEqual(["c"]);
+  });
+});
+
+describe("stepFrom", () => {
+  it("moves one row and stops at the ends", () => {
+    expect(stepFrom(names, "b", 1)).toBe("c");
+    expect(stepFrom(names, "b", -1)).toBe("a");
+    expect(stepFrom(names, "a", -1)).toBe("a");
+    expect(stepFrom(names, "e", 1)).toBe("e");
+  });
+
+  it("starts at an end when nothing is focused", () => {
+    expect(stepFrom(names, null, 1)).toBe("a");
+    expect(stepFrom(names, null, -1)).toBe("e");
+    expect(stepFrom(names, "gone", 1)).toBe("a");
+  });
+
+  it("has nowhere to go in an empty list", () => {
+    expect(stepFrom([], null, 1)).toBeNull();
   });
 });
