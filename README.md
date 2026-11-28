@@ -103,7 +103,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as described in
 
 ## License
 
-MIT. See [LICENSE](LICENSE). The brand assets in `assets/brand` are under the same license.
+MIT. See [LICENSE](LICENSE). The brand assets in `assets/brand` are under the same license. The bundled Inter and JetBrains Mono fonts are under the SIL Open Font License, and their licenses are in `src/assets/fonts`.
 
 <!-- MARKDOWN LINKS -->
 

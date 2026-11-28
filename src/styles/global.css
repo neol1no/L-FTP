@@ -26,6 +26,8 @@ body {
   font-family: var(--font-ui);
   font-size: var(--font-size-ui);
   font-variant-numeric: tabular-nums;
+  font-optical-sizing: auto;
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
