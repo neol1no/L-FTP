@@ -16,6 +16,7 @@ interface TitleBarProps {
   onCloseServer: (serverId: string) => void;
   onSelectTerminal: () => void;
   onNewConnection?: () => void;
+  onOpenSettings: () => void;
 }
 
 function startDragOnEmptyArea(event: PointerEvent<HTMLElement>) {
@@ -33,6 +34,7 @@ export function TitleBar({
   onCloseServer,
   onSelectTerminal,
   onNewConnection,
+  onOpenSettings,
 }: TitleBarProps) {
   return (
     <header
@@ -77,6 +79,7 @@ export function TitleBar({
       {activeServer ? (
         <EncryptionBadge encryption={activeServer.encryption} />
       ) : null}
+      <IconButton icon="settings" label="Settings" onClick={onOpenSettings} />
       <IconButton
         icon="minimize"
         label="Minimize"

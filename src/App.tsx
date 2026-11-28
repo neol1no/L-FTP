@@ -17,6 +17,8 @@ import { useExternalDrop } from "./features/files/useExternalDrop";
 import { usePointerDrag } from "./features/files/usePointerDrag";
 import { ConflictDialog } from "./features/transfers/ConflictDialog";
 import { useTransferFlow } from "./features/transfers/useTransferFlow";
+import { SettingsDialog } from "./features/settings/SettingsDialog";
+import { useSettings } from "./features/settings/useSettings";
 import { LocalTerminalView } from "./features/terminal/LocalTerminalView";
 import { api, type TransferDirection } from "./lib/api";
 import type { DropTarget } from "./lib/dropTarget";
@@ -29,6 +31,8 @@ const LOCAL_PANE = "local";
 export function App() {
   const connections = useConnections();
   const transfers = useTransfers();
+  const settings = useSettings();
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const flow = useTransferFlow();
   const consoles = useConsoles(connections.sessions);
   const [localFolder, setLocalFolder] = useState<string | null>(null);
@@ -230,6 +234,9 @@ export function App() {
           setView("terminal");
         }}
         onNewConnection={connections.openDialog}
+        onOpenSettings={() => {
+          setSettingsOpen(true);
+        }}
       />
       <LocalTerminalView visible={view === "terminal"} folder={localFolder} />
       {view === "terminal" ? null : (
@@ -279,6 +286,15 @@ export function App() {
           onSave={connections.saveServer}
           onDelete={connections.deleteServer}
           onClose={connections.closeDialog}
+        />
+      ) : null}
+      {settingsOpen ? (
+        <SettingsDialog
+          settings={settings}
+          updates={null}
+          onClose={() => {
+            setSettingsOpen(false);
+          }}
         />
       ) : null}
       {pointerDrag.active ? <DragGhost drag={pointerDrag.active} /> : null}

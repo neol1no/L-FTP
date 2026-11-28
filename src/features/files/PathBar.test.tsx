@@ -48,7 +48,6 @@ function type(input: HTMLInputElement, value: string) {
     "value",
   );
   act(() => {
-    // eslint-disable-next-line @typescript-eslint/unbound-method
     descriptor?.set?.call(input, value);
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });

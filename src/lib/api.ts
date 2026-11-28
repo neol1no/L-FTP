@@ -1,4 +1,5 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import type { Accent, ThemeSetting } from "./appearance";
 import type { Encryption } from "./workspace";
 
 export interface SavedServer {
@@ -138,6 +139,14 @@ export interface Place {
   name: string;
   path: string;
   kind: PlaceKind;
+}
+
+export interface Settings {
+  theme: ThemeSetting;
+  accent: Accent;
+  concurrentTransfers: number;
+  checkForUpdates: boolean;
+  installUpdatesAutomatically: boolean;
 }
 
 export interface LocalItem {
@@ -298,6 +307,9 @@ export const api = {
     call<string>("remote_rename", { sessionId, path, newName }),
   remoteDelete: (sessionId: string, folder: string, entries: EntrySpec[]) =>
     call<undefined>("remote_delete", { sessionId, folder, entries }),
+  getSettings: () => call<Settings>("get_settings"),
+  saveSettings: (settings: Settings) =>
+    call<Settings>("save_settings", { settings }),
   listPlaces: () => call<Place[]>("list_places"),
   listLocal: (path: string | null) =>
     call<LocalDirectory>("list_local", { path }),

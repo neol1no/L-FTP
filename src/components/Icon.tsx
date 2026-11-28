@@ -57,6 +57,15 @@ const ICONS = {
     content: <path d="M5.5 3.5v9M10.5 3.5v9" />,
   },
   play: { viewBox: 16, content: <path d="M5 3.5v9l7.5-4.5z" /> },
+  settings: {
+    viewBox: 16,
+    content: (
+      <>
+        <circle cx="8" cy="8" r="2.2" />
+        <path d="M8 1.8v1.9M8 12.3v1.9M1.8 8h1.9M12.3 8h1.9M3.6 3.6l1.3 1.3M11.1 11.1l1.3 1.3M12.4 3.6l-1.3 1.3M4.9 11.1l-1.3 1.3" />
+      </>
+    ),
+  },
   sidebar: {
     viewBox: 16,
     content: <path d="M2.5 3.5h11v9h-11zM6.5 3.5v9" />,
