@@ -1,5 +1,8 @@
 name: Release
 
+# Maintainers only. Pushing a v* tag needs write access. Signing uses the
+# TAURI_SIGNING_PRIVATE_KEY secret, whose public half is in tauri.conf.json.
+
 on:
   push:
     tags: ["v*"]
