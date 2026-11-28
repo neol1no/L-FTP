@@ -75,3 +75,13 @@
   background: transparent;
   outline-offset: 2px;
 }
+
+.console {
+  animation: console-in var(--duration-base) var(--ease-out);
+}
+
+@keyframes console-in {
+  from {
+    opacity: 0;
+  }
+}

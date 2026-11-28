@@ -6,6 +6,14 @@
   gap: 14px;
   align-items: center;
   padding: 0 12px 0 18px;
+  animation: row-in var(--duration-base) var(--ease-out);
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 .direction {
@@ -41,6 +49,10 @@
   height: 4px;
   border-radius: 2px;
   background: var(--color-accent);
+  /* Progress arrives ten times a second, so easing fills the gaps. */
+  transition:
+    width 200ms linear,
+    background-color var(--duration-base) var(--ease-out);
 }
 
 .row[data-status="failed"] .fill {

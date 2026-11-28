@@ -42,6 +42,7 @@ export function Dock({ transfers, console: consoleView }: DockProps) {
   const [tab, setTab] = useState<DockTab>("console");
   const [height, setHeight] = useState(DEFAULT_HEIGHT);
   const [collapsed, setCollapsed] = useState(false);
+  const [resizing, setResizing] = useState(false);
   const drag = useRef<{ startY: number; startHeight: number } | null>(null);
 
   const running = transfers.transfers.filter(
@@ -57,6 +58,7 @@ export function Dock({ transfers, console: consoleView }: DockProps) {
   function onResizeStart(event: PointerEvent<HTMLDivElement>) {
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { startY: event.clientY, startHeight: height };
+    setResizing(true);
   }
 
   function onResizeMove(event: PointerEvent<HTMLDivElement>) {
@@ -75,7 +77,11 @@ export function Dock({ transfers, console: consoleView }: DockProps) {
   }
 
   return (
-    <div className={styles.frame} style={collapsed ? undefined : { height }}>
+    <div
+      className={styles.frame}
+      style={{ height: collapsed ? "var(--size-dock-tab-bar)" : height }}
+      data-resizing={resizing}
+    >
       {collapsed ? null : (
         <div
           className={styles.resizeHandle}
@@ -90,6 +96,7 @@ export function Dock({ transfers, console: consoleView }: DockProps) {
           onPointerMove={onResizeMove}
           onPointerUp={() => {
             drag.current = null;
+            setResizing(false);
           }}
           onKeyDown={onResizeKey}
         />
@@ -167,17 +174,19 @@ export function Dock({ transfers, console: consoleView }: DockProps) {
             }}
           />
         </div>
-        {collapsed ? null : tab === "console" ? (
-          <ConsolePanel
-            lines={consoleView.lines}
-            prompt={consoleView.prompt}
-            history={consoleView.history}
-            unavailableReason={consoleView.unavailableReason}
-            onSubmit={consoleView.onSubmit}
-          />
-        ) : (
-          <TransfersPanel transfers={transfers} />
-        )}
+        <div className={styles.body} inert={collapsed}>
+          {tab === "console" ? (
+            <ConsolePanel
+              lines={consoleView.lines}
+              prompt={consoleView.prompt}
+              history={consoleView.history}
+              unavailableReason={consoleView.unavailableReason}
+              onSubmit={consoleView.onSubmit}
+            />
+          ) : (
+            <TransfersPanel transfers={transfers} />
+          )}
+        </div>
       </div>
     </div>
   );
