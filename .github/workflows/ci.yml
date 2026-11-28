@@ -46,7 +46,10 @@ jobs:
         with:
           workspaces: src-tauri
       - run: pnpm install --frozen-lockfile
-      - run: pnpm tauri build
+      - name: Build the installer
+        shell: bash
+        # Update artifacts need the release signing key, which CI does not hold.
+        run: pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
       - uses: actions/upload-artifact@v7
         with:
           name: installer
