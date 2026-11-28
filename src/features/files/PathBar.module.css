@@ -1,0 +1,95 @@
+.bar {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 6px;
+  padding: 0 4px 0 10px;
+  border-radius: var(--radius-row);
+  background: var(--color-background);
+  white-space: nowrap;
+  overflow: hidden;
+  transition: box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.bar:hover {
+  box-shadow: inset 0 0 0 1px var(--color-raised-border);
+}
+
+.bar:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.icon {
+  flex: none;
+  color: var(--color-accent);
+}
+
+.place {
+  color: var(--color-text-muted);
+}
+
+.crumbs {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.step {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.separator {
+  padding: 0 2px;
+  color: var(--color-text-faint);
+}
+
+.crumb {
+  min-width: 0;
+  max-width: 220px;
+  height: 22px;
+  padding: 0 6px;
+  overflow: hidden;
+  border-radius: 5px;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.crumb:hover:not(:disabled) {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+
+.crumb[aria-current="location"] {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+/* The rest of the bar. Clicking it switches to typing a path. */
+.edit {
+  flex: 1;
+  align-self: stretch;
+  min-width: 12px;
+  cursor: text;
+}
+
+.edit:focus-visible {
+  outline-offset: -4px;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  outline: none;
+}

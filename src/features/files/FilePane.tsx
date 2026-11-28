@@ -20,7 +20,7 @@ import { filterEntries } from "../../lib/filterEntries";
 import { paneKeyAction } from "../../lib/paneKeys";
 import { scrollToReveal, visibleRange } from "../../lib/virtualRows";
 import { describeTransfer, summarizePane } from "../../lib/paneSummary";
-import { baseName, joinPath } from "../../lib/remotePath";
+import { joinPath } from "../../lib/remotePath";
 import {
   EMPTY_SELECTION,
   selectOnClick,
@@ -525,8 +525,8 @@ export function FilePane({
       <PaneToolbar
         placeIcon={placeIcon}
         place={place}
-        folder={location ? baseName(location.path) : ""}
-        fullPath={location?.path ?? null}
+        path={location?.path ?? null}
+        onNavigate={blocked ? null : onOpen}
         onBack={onBack}
         onUp={onUp}
         onRefresh={onRefresh}

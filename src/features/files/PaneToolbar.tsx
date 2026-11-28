@@ -1,12 +1,13 @@
 import { Icon, type IconName } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton/IconButton";
+import { PathBar } from "./PathBar";
 import styles from "./PaneToolbar.module.css";
 
 interface PaneToolbarProps {
   placeIcon: IconName;
   place: string;
-  folder: string;
-  fullPath: string | null;
+  path: string | null;
+  onNavigate: ((path: string) => void) | null;
   onBack: (() => void) | null;
   onUp: (() => void) | null;
   onRefresh: (() => void) | null;
@@ -20,8 +21,8 @@ interface PaneToolbarProps {
 export function PaneToolbar({
   placeIcon,
   place,
-  folder,
-  fullPath,
+  path,
+  onNavigate,
   onBack,
   onUp,
   onRefresh,
@@ -67,16 +68,12 @@ export function PaneToolbar({
           />
         </div>
       ) : (
-        <div className={styles.path} title={fullPath ?? undefined}>
-          <Icon name={placeIcon} size={14} className={styles.placeIcon} />
-          <span className={styles.place}>{place}</span>
-          {folder ? (
-            <>
-              <span className={styles.separator}>›</span>
-              <span className={styles.folder}>{folder}</span>
-            </>
-          ) : null}
-        </div>
+        <PathBar
+          icon={placeIcon}
+          place={place}
+          path={path}
+          onNavigate={onNavigate}
+        />
       )}
       <IconButton
         icon="search"
