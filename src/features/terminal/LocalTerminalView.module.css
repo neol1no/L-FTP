@@ -48,3 +48,14 @@
   min-height: 0;
   padding: 10px 0 0 18px;
 }
+
+.terminal:not([hidden]) {
+  animation: terminal-in var(--duration-base) var(--ease-out);
+}
+
+@keyframes terminal-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

@@ -7,3 +7,14 @@
 .slot[data-hidden="true"] {
   display: none;
 }
+
+.slot[data-hidden="false"] {
+  animation: pane-in var(--duration-base) var(--ease-out);
+}
+
+@keyframes pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

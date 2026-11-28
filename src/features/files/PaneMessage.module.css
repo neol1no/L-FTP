@@ -29,3 +29,14 @@
 .message > button {
   margin-top: 6px;
 }
+
+.message {
+  animation: message-in var(--duration-slow) var(--ease-out);
+}
+
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
