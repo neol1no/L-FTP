@@ -267,6 +267,8 @@ pub struct ConsoleOutput {
     /// What was typed, with secrets hidden.
     pub echo: String,
     pub lines: Vec<ConsoleLine>,
+    /// Where the session is after the command, for the prompt.
+    pub folder: Option<String>,
 }
 
 /// Runs a typed line. Mistakes in the line come back as output, not errors,
@@ -280,7 +282,13 @@ pub async fn execute(context: &mut ConsoleContext<'_>, input: &str) -> ConsoleOu
             Err(error) => vec![line(error.to_string(), Tone::Warning)],
         },
     };
-    ConsoleOutput { echo, lines }
+    // The prompt shows where the next command will run; a failed PWD just leaves it as it was.
+    let folder = context.session.working_directory().await.ok();
+    ConsoleOutput {
+        echo,
+        lines,
+        folder,
+    }
 }
 
 async fn run(
