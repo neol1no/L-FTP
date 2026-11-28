@@ -137,6 +137,27 @@ async fn restarts_from_zero_when_the_server_has_no_rest() {
 }
 
 #[tokio::test]
+async fn a_fresh_download_does_not_send_rest_to_a_server_without_it() {
+    let server = TestServer::start(ServerOptions {
+        no_rest: true,
+        ..ServerOptions::default()
+    });
+    let content = sample(20_000);
+    server.write_file("plain.bin", &content);
+    let work = tempfile::tempdir().expect("tempdir");
+    let part = work.path().join("plain.bin.part");
+    let (_sender, mut signal) = running();
+    let mut session = connect(&server).await;
+
+    session
+        .download("/plain.bin", &part, 0, &mut signal, &mut |_| {})
+        .await
+        .expect("download");
+
+    assert_eq!(std::fs::read(&part).expect("read"), content);
+}
+
+#[tokio::test]
 async fn resumes_a_partial_upload() {
     let server = TestServer::start(ServerOptions::default());
     let content = sample(200_000);

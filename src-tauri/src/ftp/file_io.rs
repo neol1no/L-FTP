@@ -120,6 +120,18 @@ impl FtpSession {
         self.stream.rm(argument(path)?).await.map_err(map_ftp_error)
     }
 
+    /// Sends `REST` unless the transfer starts at the beginning. Servers
+    /// without it answer 500, and there is nothing to restart at 0.
+    async fn restart_at(&mut self, offset: u64) -> Result<(), AppError> {
+        if offset == 0 {
+            return Ok(());
+        }
+        self.stream
+            .resume_transfer(usize::try_from(offset).unwrap_or(0))
+            .await
+            .map_err(map_ftp_error)
+    }
+
     /// Downloads `remote` into `part`, continuing at `resume_from` when the
     /// server allows it and starting over when it refuses `REST`.
     pub async fn download(
@@ -133,10 +145,7 @@ impl FtpSession {
         let remote = argument(remote)?;
         let mut offset = resume_from;
         let mut stream = loop {
-            self.stream
-                .resume_transfer(usize::try_from(offset).unwrap_or(0))
-                .await
-                .map_err(map_ftp_error)?;
+            self.restart_at(offset).await?;
             match self.stream.retr_as_stream(remote).await {
                 Ok(stream) => break stream,
                 Err(error) if offset > 0 && is_unsupported(&error) => offset = 0,
@@ -210,10 +219,7 @@ impl FtpSession {
         let mut offset = if resume_from <= total { resume_from } else { 0 };
 
         let mut stream = loop {
-            self.stream
-                .resume_transfer(usize::try_from(offset).unwrap_or(0))
-                .await
-                .map_err(map_ftp_error)?;
+            self.restart_at(offset).await?;
             match self.stream.put_with_stream(remote).await {
                 Ok(stream) => break stream,
                 Err(error) if offset > 0 && is_unsupported(&error) => offset = 0,
