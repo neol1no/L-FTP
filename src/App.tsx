@@ -183,7 +183,37 @@ export function App() {
     }
   }
 
-  const pointerDrag = usePointerDrag(dropBetweenPanes);
+  async function dropOutsideWindow(drag: DragStart) {
+    if (drag.paneId === LOCAL_PANE) {
+      return;
+    }
+    try {
+      const folder = await api.folderUnderCursor();
+      if (folder === null) {
+        setNotice(
+          "Drop on an Explorer window or the Desktop to download there.",
+        );
+        return;
+      }
+      requestTransfer(
+        "download",
+        drag.paneId,
+        drag.folder,
+        folder,
+        drag.entries,
+      );
+    } catch (error) {
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Could not find the drop folder.",
+      );
+    }
+  }
+
+  const pointerDrag = usePointerDrag(dropBetweenPanes, (drag) => {
+    void dropOutsideWindow(drag);
+  });
 
   async function dropFromExplorer(paths: string[], target: DropTarget) {
     if (target.paneId === LOCAL_PANE) {

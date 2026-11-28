@@ -258,6 +258,15 @@ pub async fn list_local(app: AppHandle, path: Option<String>) -> Result<LocalDir
         .map_err(|error| AppError::Storage(error.to_string()))?
 }
 
+/// The Explorer or Desktop folder under the pointer, for files dropped outside the window.
+#[tauri::command]
+pub async fn folder_under_cursor() -> Result<Option<String>, AppError> {
+    let folder = tokio::task::spawn_blocking(crate::drop_target::folder_under_cursor)
+        .await
+        .map_err(|error| AppError::Network(error.to_string()))?;
+    Ok(folder.map(|path| path.display().to_string()))
+}
+
 /// The shortcuts for the local file list: This PC, the user's folders and the drives.
 #[tauri::command]
 pub async fn list_places(app: AppHandle) -> Result<Vec<Place>, AppError> {

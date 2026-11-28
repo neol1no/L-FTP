@@ -5,7 +5,6 @@ export interface DropTarget {
   folder: string | null;
 }
 
-/** Finds the pane, and folder row, under a point. Returns null over anything else. */
 export function dropTargetAt(
   x: number,
   y: number,
@@ -21,11 +20,14 @@ export function dropTargetAt(
   return { paneId, folder: folder?.dataset.dropFolder ?? null };
 }
 
-/** Says where a drop would go, or null when it would go nowhere useful. */
 export function describeDestination(
   sourcePaneId: string,
   target: DropTarget | null,
+  outsideWindow = false,
 ): string | null {
+  if (outsideWindow && sourcePaneId !== "local") {
+    return "Download to the Explorer window or Desktop here";
+  }
   if (!target || target.paneId === sourcePaneId) {
     return null;
   }

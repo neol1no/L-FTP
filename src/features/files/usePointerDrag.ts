@@ -19,8 +19,11 @@ export interface ActiveDrag {
   x: number;
   y: number;
   hoverPane: string | null;
-  /** Where a drop would go, in words, or null when it would go nowhere. */
   destination: string | null;
+}
+
+function isOutsideWindow(x: number, y: number): boolean {
+  return x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight;
 }
 
 function markDropFolder(target: DropTarget | null, element: Element | null) {
@@ -48,14 +51,17 @@ function describeDrag(drag: DragStart): string {
  */
 export function usePointerDrag(
   onDrop: (drag: DragStart, target: DropTarget) => void,
+  onDropOutside: (drag: DragStart) => void,
 ) {
   const [active, setActive] = useState<ActiveDrag | null>(null);
   const stop = useRef<(() => void) | null>(null);
   const suppressClick = useRef(false);
   const onDropRef = useRef(onDrop);
+  const onDropOutsideRef = useRef(onDropOutside);
   useEffect(() => {
     onDropRef.current = onDrop;
-  }, [onDrop]);
+    onDropOutsideRef.current = onDropOutside;
+  }, [onDrop, onDropOutside]);
 
   useEffect(
     () => () => {
@@ -85,7 +91,11 @@ export function usePointerDrag(
         x: move.clientX,
         y: move.clientY,
         hoverPane: target?.paneId ?? null,
-        destination: describeDestination(drag.paneId, target),
+        destination: describeDestination(
+          drag.paneId,
+          target,
+          isOutsideWindow(move.clientX, move.clientY),
+        ),
       });
     }
 
@@ -108,6 +118,11 @@ export function usePointerDrag(
           : null;
         if (target) {
           onDropRef.current(drag, target);
+        } else if (
+          release &&
+          isOutsideWindow(release.clientX, release.clientY)
+        ) {
+          onDropOutsideRef.current(drag);
         }
       }
     }

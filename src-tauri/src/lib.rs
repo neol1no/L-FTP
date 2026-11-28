@@ -1,6 +1,7 @@
 mod commands;
 pub mod console;
 mod console_commands;
+pub mod drop_target;
 pub mod entry;
 pub mod error;
 mod file_commands;
@@ -60,6 +61,7 @@ pub fn run() {
             commands::list_remote,
             commands::list_local,
             commands::list_places,
+            commands::folder_under_cursor,
             updates::check_for_update,
             updates::install_update,
             settings_commands::get_settings,

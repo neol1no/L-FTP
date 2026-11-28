@@ -120,7 +120,6 @@ export interface ConsoleLine {
 export interface ConsoleOutput {
   echo: string;
   lines: ConsoleLine[];
-  /** Where the session is after the command. */
   folder: string | null;
 }
 
@@ -320,6 +319,7 @@ export const api = {
   getSettings: () => call<Settings>("get_settings"),
   saveSettings: (settings: Settings) =>
     call<Settings>("save_settings", { settings }),
+  folderUnderCursor: () => call<string | null>("folder_under_cursor"),
   listPlaces: () => call<Place[]>("list_places"),
   listLocal: (path: string | null) =>
     call<LocalDirectory>("list_local", { path }),

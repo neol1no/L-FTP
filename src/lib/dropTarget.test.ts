@@ -44,6 +44,11 @@ describe("describeDestination", () => {
     );
   });
 
+  it("points at Explorer for a remote drag outside the window", () => {
+    expect(describeDestination("s1", null, true)).toContain("Explorer");
+    expect(describeDestination("local", null, true)).toBeNull();
+  });
+
   it("says nothing over the pane the drag came from or over nothing", () => {
     expect(
       describeDestination("s1", { paneId: "s1", folder: null }),
