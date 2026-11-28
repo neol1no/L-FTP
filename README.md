@@ -6,6 +6,13 @@
   </picture>
 </p>
 
+<!-- PROJECT SHIELDS -->
+
+[![Contributors][contributors-shield]][contributors-url]
+[![Forks][forks-shield]][forks-url]
+[![Stargazers][stars-shield]][stars-url]
+[![Issues][issues-shield]][issues-url]
+
 An open-source FTP and FTPS desktop client with a two-pane file view, a transfer queue, an FTP console and a local terminal. Built with Tauri 2, React and Rust. Windows 10 and 11 first.
 
 ## Features
@@ -19,6 +26,13 @@ An open-source FTP and FTPS desktop client with a two-pane file view, a transfer
 - A transfer queue with two connections at a time, progress and speed, pause, resume with `REST`, cancel and retry. Downloads go to a `.part` file first, and the final size is checked. Conflicts ask for overwrite, skip or keep both, with an option to apply the answer to all.
 - An FTP console per server: `help`, `ls`, `cd`, `pwd`, `get`, `put`, `mkdir`, `rmdir`, `rm`, `mv`, `clear` and `quote`. Passwords are masked.
 - A local PowerShell terminal in the local pane's folder. It keeps running when you switch tabs and ends when the app closes.
+
+## Built with
+
+- [Tauri 2](https://v2.tauri.app)
+- [React](https://react.dev) and TypeScript
+- Rust, with [suppaftp](https://github.com/veeso/suppaftp), Tokio and rustls
+- [xterm.js](https://xtermjs.org) and [portable-pty](https://github.com/wezterm/wezterm/tree/main/pty) for the terminal
 
 ## Install
 
@@ -72,3 +86,14 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as described in
 ## License
 
 MIT. See [LICENSE](LICENSE). The brand assets in `assets/brand` are under the same license.
+
+<!-- MARKDOWN LINKS -->
+
+[contributors-shield]: https://img.shields.io/github/contributors/neol1no/L-FTP.svg?style=for-the-badge
+[contributors-url]: https://github.com/neol1no/L-FTP/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/neol1no/L-FTP.svg?style=for-the-badge
+[forks-url]: https://github.com/neol1no/L-FTP/network/members
+[stars-shield]: https://img.shields.io/github/stars/neol1no/L-FTP.svg?style=for-the-badge
+[stars-url]: https://github.com/neol1no/L-FTP/stargazers
+[issues-shield]: https://img.shields.io/github/issues/neol1no/L-FTP.svg?style=for-the-badge
+[issues-url]: https://github.com/neol1no/L-FTP/issues
