@@ -1,4 +1,3 @@
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -9,6 +8,7 @@ use tokio::time::{interval, timeout};
 use crate::error::AppError;
 use crate::ftp::session::{ConnectParams, Directory, FtpSession};
 use crate::local::{self, LocalDirectory};
+use crate::places::{self, Place};
 use crate::servers::keychain;
 use crate::servers::model::{Encryption, ServerConfig, ServerInput};
 use crate::state::{AppState, SessionHandle};
@@ -243,8 +243,11 @@ pub async fn list_remote(
 
 #[tauri::command]
 pub async fn list_local(app: AppHandle, path: Option<String>) -> Result<LocalDirectory, AppError> {
+    if path.as_deref().is_some_and(places::is_this_pc) {
+        return Ok(local::list_drives());
+    }
     let folder = match path {
-        Some(path) => PathBuf::from(path),
+        Some(path) => places::resolve_path(&path),
         None => app
             .path()
             .home_dir()
@@ -253,4 +256,22 @@ pub async fn list_local(app: AppHandle, path: Option<String>) -> Result<LocalDir
     tokio::task::spawn_blocking(move || local::list_directory(&folder))
         .await
         .map_err(|error| AppError::Storage(error.to_string()))?
+}
+
+/// The shortcuts for the local file list: This PC, the user's folders and the drives.
+#[tauri::command]
+pub async fn list_places(app: AppHandle) -> Result<Vec<Place>, AppError> {
+    let paths = app.path();
+    let folders = places::KnownFolders {
+        home: paths.home_dir().ok(),
+        desktop: paths.desktop_dir().ok(),
+        documents: paths.document_dir().ok(),
+        downloads: paths.download_dir().ok(),
+        pictures: paths.picture_dir().ok(),
+        music: paths.audio_dir().ok(),
+        videos: paths.video_dir().ok(),
+    };
+    tokio::task::spawn_blocking(move || places::build_places(folders, places::drive_roots()))
+        .await
+        .map_err(|error| AppError::Storage(error.to_string()))
 }

@@ -7,6 +7,7 @@ mod file_commands;
 pub mod file_ops;
 pub mod ftp;
 pub mod local;
+pub mod places;
 pub mod servers;
 mod state;
 pub mod terminal;
@@ -47,6 +48,7 @@ pub fn run() {
             commands::disconnect,
             commands::list_remote,
             commands::list_local,
+            commands::list_places,
             console_commands::run_console_command,
             terminal_commands::terminal_start,
             terminal_commands::terminal_write,

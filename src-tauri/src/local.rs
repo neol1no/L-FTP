@@ -6,6 +6,7 @@ use serde::Serialize;
 
 use crate::entry::{FileEntry, Listing};
 use crate::error::AppError;
+use crate::places::{drive_roots, is_drive_root, THIS_PC};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -50,12 +51,41 @@ pub fn list_directory(path: &Path) -> Result<LocalDirectory, AppError> {
     }
     Ok(LocalDirectory {
         path: path.display().to_string(),
-        parent: path
-            .parent()
-            .filter(|parent| !parent.as_os_str().is_empty())
-            .map(|parent| parent.display().to_string()),
+        parent: if is_drive_root(path) {
+            // Above a drive there is the list of drives.
+            Some(THIS_PC.to_string())
+        } else {
+            path.parent()
+                .filter(|parent| !parent.as_os_str().is_empty())
+                .map(|parent| parent.display().to_string())
+        },
         listing,
     })
+}
+
+/// The drives, shown as folders, for the "This PC" view.
+pub fn list_drives() -> LocalDirectory {
+    let entries = drive_roots()
+        .into_iter()
+        .map(|root| FileEntry {
+            name: root
+                .display()
+                .to_string()
+                .trim_end_matches(['\\', '/'])
+                .to_string(),
+            is_directory: true,
+            size: None,
+            modified_ms: None,
+        })
+        .collect();
+    LocalDirectory {
+        path: THIS_PC.to_string(),
+        parent: None,
+        listing: Listing {
+            entries,
+            skipped: 0,
+        },
+    }
 }
 
 #[cfg(test)]
@@ -110,5 +140,28 @@ mod tests {
         fs::write(&file, b"x").expect("write");
 
         assert!(list_directory(&file).is_err());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn this_pc_lists_the_drives_as_folders() {
+        let drives = list_drives();
+        assert_eq!(drives.path, "This PC");
+        assert!(drives.parent.is_none());
+        assert!(!drives.listing.entries.is_empty());
+        assert!(drives
+            .listing
+            .entries
+            .iter()
+            .all(|entry| entry.is_directory));
+        assert!(drives.listing.entries[0].name.ends_with(':'));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_parent_of_a_drive_root_is_this_pc() {
+        let root = drive_roots().into_iter().next().expect("a drive");
+        let listing = list_directory(&root).expect("list");
+        assert_eq!(listing.parent.as_deref(), Some("This PC"));
     }
 }
