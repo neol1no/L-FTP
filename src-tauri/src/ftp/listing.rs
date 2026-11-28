@@ -166,4 +166,17 @@ mod tests {
         assert_eq!(listing.entries.len(), 1);
         assert_eq!(listing.entries[0].name, "fine.txt");
     }
+
+    #[test]
+    fn parses_ten_thousand_entries_quickly() {
+        let lines: Vec<String> = (0..10_000)
+            .map(|index| format!("type=file;size={index};modify=20251118101500; file-{index}.txt"))
+            .collect();
+
+        let started = std::time::Instant::now();
+        let listing = parse_listing(&lines, ListFormat::Mlsd);
+
+        assert_eq!(listing.entries.len(), 10_000);
+        assert!(started.elapsed() < std::time::Duration::from_secs(2));
+    }
 }
