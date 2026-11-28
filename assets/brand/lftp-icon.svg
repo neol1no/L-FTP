@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="L-FTP">
+  <rect width="1024" height="1024" rx="229.1" fill="#111113"/>
+  <polygon points="475.63,575.00 693.87,701.00 621.12,743.00 402.88,617.00" fill="#ffffff" stroke="#111113" stroke-width="14.28" stroke-linejoin="round" paint-order="stroke"/>
+  <polygon points="475.63,575.00 402.88,617.00 402.88,281.00 475.63,239.00" fill="#b3b3bf" stroke="#111113" stroke-width="14.28" stroke-linejoin="round" paint-order="stroke"/>
+  <polygon points="402.88,197.00 475.63,239.00 402.88,281.00 330.13,239.00" fill="#ffffff" stroke="#111113" stroke-width="14.28" stroke-linejoin="round" paint-order="stroke"/>
+  <polygon points="330.13,659.00 621.12,827.00 621.12,743.00 402.88,617.00 402.88,281.00 330.13,239.00" fill="#e6e6ec" stroke="#111113" stroke-width="14.28" stroke-linejoin="round" paint-order="stroke"/>
+  <polygon points="693.87,785.00 621.12,827.00 621.12,743.00 693.87,701.00" fill="#b3b3bf" stroke="#111113" stroke-width="14.28" stroke-linejoin="round" paint-order="stroke"/>
+</svg>
