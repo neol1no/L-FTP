@@ -6,6 +6,18 @@
   </picture>
 </p>
 
+---
+
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#built-with">Built with</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#build-from-source">Build from source</a> ·
+  <a href="#security">Security</a> ·
+  <a href="#contributing">Contributing</a> ·
+  <a href="#license">License</a>
+</p>
+
 <!-- PROJECT SHIELDS -->
 
 [![Contributors][contributors-shield]][contributors-url]
