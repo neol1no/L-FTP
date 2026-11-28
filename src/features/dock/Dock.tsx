@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton/IconButton";
-import type { ConsoleLine } from "../../lib/dock";
+import type { ConsoleLine } from "../../lib/api";
 import { formatSpeed } from "../../lib/formatTransfer";
 import {
   countByFilter,
@@ -20,19 +20,26 @@ const KEYBOARD_STEP = 16;
 
 type DockTab = "console" | "transfers";
 
+export interface ConsoleView {
+  lines: readonly ConsoleLine[];
+  prompt: string;
+  history: readonly string[];
+  unavailableReason: string | null;
+  onSubmit: (command: string) => void;
+  onClear: () => void;
+}
+
 interface DockProps {
   transfers: TransfersApi;
-  initialLines: readonly ConsoleLine[];
-  prompt: string;
+  console: ConsoleView;
 }
 
 function clampHeight(height: number): number {
   return Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, height));
 }
 
-export function Dock({ transfers, initialLines, prompt }: DockProps) {
+export function Dock({ transfers, console: consoleView }: DockProps) {
   const [tab, setTab] = useState<DockTab>("console");
-  const [lines, setLines] = useState<readonly ConsoleLine[]>(initialLines);
   const [height, setHeight] = useState(DEFAULT_HEIGHT);
   const [collapsed, setCollapsed] = useState(false);
   const drag = useRef<{ startY: number; startHeight: number } | null>(null);
@@ -65,14 +72,6 @@ export function Dock({ transfers, initialLines, prompt }: DockProps) {
     } else if (event.key === "ArrowDown") {
       setHeight(clampHeight(height - KEYBOARD_STEP));
     }
-  }
-
-  function runCommand(command: string) {
-    setLines([
-      ...lines,
-      { text: `${prompt} › ${command}`, tone: "command" },
-      { text: "Commands are not connected yet.", tone: "warning" },
-    ]);
   }
 
   return (
@@ -141,9 +140,7 @@ export function Dock({ transfers, initialLines, prompt }: DockProps) {
             <button
               type="button"
               className={styles.action}
-              onClick={() => {
-                setLines([]);
-              }}
+              onClick={consoleView.onClear}
             >
               Clear
             </button>
@@ -171,7 +168,13 @@ export function Dock({ transfers, initialLines, prompt }: DockProps) {
           />
         </div>
         {collapsed ? null : tab === "console" ? (
-          <ConsolePanel lines={lines} prompt={prompt} onSubmit={runCommand} />
+          <ConsolePanel
+            lines={consoleView.lines}
+            prompt={consoleView.prompt}
+            history={consoleView.history}
+            unavailableReason={consoleView.unavailableReason}
+            onSubmit={consoleView.onSubmit}
+          />
         ) : (
           <TransfersPanel transfers={transfers} />
         )}

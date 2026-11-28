@@ -15,6 +15,7 @@ export interface OpenSession {
   server: SavedServer;
   initial: DirectoryLocation;
   latencyMs: number | null;
+  welcome: string | null;
   /** Set when the connection dropped. The tab stays so the user can reconnect. */
   closedReason: string | null;
 }
@@ -99,6 +100,7 @@ export function useConnections() {
             server,
             initial: fromRemote(connected.directory),
             latencyMs: connected.latencyMs,
+            welcome: connected.welcome,
             closedReason: null,
           },
         ]);

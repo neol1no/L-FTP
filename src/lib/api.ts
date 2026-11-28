@@ -52,6 +52,7 @@ export interface ConnectedSession {
   serverId: string;
   directory: RemoteDirectory;
   latencyMs: number | null;
+  welcome: string | null;
 }
 
 export interface CertificateInfo {
@@ -106,6 +107,20 @@ export interface PlanSummary {
   fileCount: number;
   totalBytes: number;
   conflicts: ConflictInfo[];
+}
+
+export type ConsoleTone = "plain" | "success" | "dim" | "command" | "warning";
+
+export interface ConsoleLine {
+  text: string;
+  tone: ConsoleTone;
+}
+
+export interface ConsoleOutput {
+  echo: string;
+  lines: ConsoleLine[];
+  /** Where the session is after the command. */
+  folder: string | null;
 }
 
 export interface LocalItem {
@@ -226,6 +241,12 @@ export const api = {
   pauseAllTransfers: () => call<undefined>("pause_all_transfers"),
   resumeAllTransfers: () => call<undefined>("resume_all_transfers"),
   clearFinishedTransfers: () => call<undefined>("clear_finished_transfers"),
+  runConsoleCommand: (sessionId: string, line: string, localFolder: string) =>
+    call<ConsoleOutput>("run_console_command", {
+      sessionId,
+      line,
+      localFolder,
+    }),
   localCreateFolder: (parent: string, name: string) =>
     call<string>("local_create_folder", { parent, name }),
   localRename: (path: string, newName: string) =>

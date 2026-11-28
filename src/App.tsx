@@ -5,7 +5,8 @@ import { TitleBar } from "./components/TitleBar/TitleBar";
 import { CertificatePrompt } from "./features/connections/CertificatePrompt";
 import { ConnectDialog } from "./features/connections/ConnectDialog";
 import { useConnections } from "./features/connections/useConnections";
-import { Dock } from "./features/dock/Dock";
+import { Dock, type ConsoleView } from "./features/dock/Dock";
+import { useConsoles } from "./features/dock/useConsoles";
 import { useTransfers } from "./features/dock/useTransfers";
 import { DragGhost } from "./features/files/DragGhost";
 import type { DragStart } from "./features/files/FilePane";
@@ -20,6 +21,7 @@ import { LocalTerminalView } from "./features/terminal/LocalTerminalView";
 import { api, type TransferDirection } from "./lib/api";
 import type { DropTarget } from "./lib/dropTarget";
 import type { FileEntry } from "./lib/fileEntry";
+import { baseName } from "./lib/remotePath";
 import type { ServerTab, WorkspaceView } from "./lib/workspace";
 import {
   PLACEHOLDER_SHELL_LINES,
@@ -32,6 +34,7 @@ export function App() {
   const connections = useConnections();
   const transfers = useTransfers();
   const flow = useTransferFlow();
+  const consoles = useConsoles(connections.sessions);
   const [localFolder, setLocalFolder] = useState<string | null>(null);
   const [remoteFolders, setRemoteFolders] = useState<Record<string, string>>(
     {},
@@ -47,6 +50,38 @@ export function App() {
     encryption: session.server.encryption,
   }));
   const activeTab = tabs.find((tab) => tab.id === activeSession?.sessionId);
+  // Files arriving, or the console changing the server, mean the panes are stale.
+  const refreshSignal = transfers.finishedCount + consoles.commandsRun;
+
+  const activeConsoleId = activeSession?.sessionId;
+  const activeConsole = activeConsoleId
+    ? consoles.consoles[activeConsoleId]
+    : undefined;
+  const consolePrompt = activeConsole ? baseName(activeConsole.folder) : "ftp";
+  let consoleUnavailable: string | null = null;
+  if (!activeSession) {
+    consoleUnavailable = "Connect to a server to use the console";
+  } else if (activeSession.closedReason !== null) {
+    consoleUnavailable = "This connection is closed";
+  } else if (localFolder === null) {
+    consoleUnavailable = "Loading�";
+  }
+  const consoleView: ConsoleView = {
+    lines: activeConsole?.lines ?? [],
+    prompt: consolePrompt,
+    history: activeConsole?.history ?? [],
+    unavailableReason: consoleUnavailable,
+    onSubmit: (line) => {
+      if (activeConsoleId && localFolder !== null) {
+        void consoles.run(activeConsoleId, line, localFolder, consolePrompt);
+      }
+    },
+    onClear: () => {
+      if (activeConsoleId) {
+        consoles.clear(activeConsoleId);
+      }
+    },
+  };
 
   const rememberRemoteFolder = useCallback(
     (sessionId: string, path: string) => {
@@ -209,7 +244,7 @@ export function App() {
         <>
           <main className={styles.panes}>
             <LocalPane
-              refreshSignal={transfers.finishedCount}
+              refreshSignal={refreshSignal}
               dropHighlight={highlighted(LOCAL_PANE)}
               onDragStart={pointerDrag.begin}
               consumeDragClick={pointerDrag.consumeClick}
@@ -223,7 +258,7 @@ export function App() {
                 key={session.sessionId}
                 session={session}
                 hidden={session.sessionId !== activeSession?.sessionId}
-                refreshSignal={transfers.finishedCount}
+                refreshSignal={refreshSignal}
                 dropHighlight={highlighted(session.sessionId)}
                 onDragStart={pointerDrag.begin}
                 consumeDragClick={pointerDrag.consumeClick}
@@ -238,11 +273,7 @@ export function App() {
               <NotConnectedPane onConnect={connections.openDialog} />
             ) : null}
           </main>
-          <Dock
-            transfers={transfers}
-            initialLines={[]}
-            prompt={activeSession?.server.name ?? "ftp"}
-          />
+          <Dock transfers={transfers} console={consoleView} />
         </>
       )}
       {connections.dialogOpen ? (
