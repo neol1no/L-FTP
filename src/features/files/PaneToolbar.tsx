@@ -10,6 +10,11 @@ interface PaneToolbarProps {
   onBack: (() => void) | null;
   onUp: (() => void) | null;
   onRefresh: (() => void) | null;
+  onNewFolder: (() => void) | null;
+  searching: boolean;
+  query: string;
+  onQueryChange: (query: string) => void;
+  onToggleSearch: () => void;
 }
 
 export function PaneToolbar({
@@ -20,6 +25,11 @@ export function PaneToolbar({
   onBack,
   onUp,
   onRefresh,
+  onNewFolder,
+  searching,
+  query,
+  onQueryChange,
+  onToggleSearch,
 }: PaneToolbarProps) {
   return (
     <div className={styles.toolbar}>
@@ -35,18 +45,50 @@ export function PaneToolbar({
         disabled={onUp === null}
         onClick={onUp ?? undefined}
       />
-      <div className={styles.path} title={fullPath ?? undefined}>
-        <Icon name={placeIcon} size={14} className={styles.placeIcon} />
-        <span className={styles.place}>{place}</span>
-        {folder ? (
-          <>
-            <span className={styles.separator}>›</span>
-            <span className={styles.folder}>{folder}</span>
-          </>
-        ) : null}
-      </div>
-      <IconButton icon="search" label="Search" disabled />
-      <IconButton icon="new-folder" label="New folder" disabled />
+      {searching ? (
+        <div className={styles.path}>
+          <Icon name="search" size={14} className={styles.placeIcon} />
+          <input
+            className={styles.search}
+            value={query}
+            placeholder="Filter by name"
+            aria-label="Filter by name"
+            onChange={(event) => {
+              onQueryChange(event.target.value);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                onToggleSearch();
+              }
+            }}
+            autoFocus
+            spellCheck={false}
+          />
+        </div>
+      ) : (
+        <div className={styles.path} title={fullPath ?? undefined}>
+          <Icon name={placeIcon} size={14} className={styles.placeIcon} />
+          <span className={styles.place}>{place}</span>
+          {folder ? (
+            <>
+              <span className={styles.separator}>›</span>
+              <span className={styles.folder}>{folder}</span>
+            </>
+          ) : null}
+        </div>
+      )}
+      <IconButton
+        icon="search"
+        label={searching ? "Close filter" : "Filter by name"}
+        onClick={onToggleSearch}
+      />
+      <IconButton
+        icon="new-folder"
+        label="New folder"
+        disabled={onNewFolder === null}
+        onClick={onNewFolder ?? undefined}
+      />
       <IconButton
         icon="refresh"
         label="Refresh"

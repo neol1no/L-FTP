@@ -10,6 +10,7 @@ const IDLE_STATE = { ...INITIAL_DIRECTORY_STATE, status: "ready" } as const;
 export function NotConnectedPane({ onConnect }: NotConnectedPaneProps) {
   return (
     <FilePane
+      paneId="none"
       label="Server files"
       placeIcon="server"
       place="No server"
@@ -20,6 +21,10 @@ export function NotConnectedPane({ onConnect }: NotConnectedPaneProps) {
       onRefresh={() => undefined}
       onBack={null}
       onUp={null}
+      actions={null}
+      dropHighlight={false}
+      onDragStart={() => undefined}
+      consumeDragClick={() => false}
       onTransfer={() => undefined}
       onFolderChange={() => undefined}
       blocked={{

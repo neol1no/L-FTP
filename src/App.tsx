@@ -7,19 +7,26 @@ import { ConnectDialog } from "./features/connections/ConnectDialog";
 import { useConnections } from "./features/connections/useConnections";
 import { Dock } from "./features/dock/Dock";
 import { useTransfers } from "./features/dock/useTransfers";
+import { DragGhost } from "./features/files/DragGhost";
+import type { DragStart } from "./features/files/FilePane";
 import { LocalPane } from "./features/files/LocalPane";
 import { NotConnectedPane } from "./features/files/NotConnectedPane";
 import { ServerPane } from "./features/files/ServerPane";
+import { useExternalDrop } from "./features/files/useExternalDrop";
+import { usePointerDrag } from "./features/files/usePointerDrag";
 import { ConflictDialog } from "./features/transfers/ConflictDialog";
 import { useTransferFlow } from "./features/transfers/useTransferFlow";
 import { LocalTerminalView } from "./features/terminal/LocalTerminalView";
-import type { TransferDirection } from "./lib/api";
+import { api, type TransferDirection } from "./lib/api";
+import type { DropTarget } from "./lib/dropTarget";
 import type { FileEntry } from "./lib/fileEntry";
 import type { ServerTab, WorkspaceView } from "./lib/workspace";
 import {
   PLACEHOLDER_SHELL_LINES,
   PLACEHOLDER_SHELL_PROMPT,
 } from "./mock/shell";
+
+const LOCAL_PANE = "local";
 
 export function App() {
   const connections = useConnections();
@@ -52,33 +59,129 @@ export function App() {
     [],
   );
 
-  function startTransfer(
+  function requestTransfer(
     direction: TransferDirection,
-    sessionId: string | undefined,
-    entries: readonly FileEntry[],
+    sessionId: string,
+    sourceFolder: string,
+    targetFolder: string,
+    entries: readonly {
+      name: string;
+      isDirectory: boolean;
+      size: number | null;
+    }[],
   ) {
-    const session = sessions.find((item) => item.sessionId === sessionId);
-    if (!session) {
-      setNotice("Connect to a server before transferring files.");
-      return;
-    }
-    const remoteFolder =
-      remoteFolders[session.sessionId] ?? session.initial.path;
-    if (localFolder === null) {
-      return;
-    }
-    const upload = direction === "upload";
     void flow.begin({
-      sessionId: session.sessionId,
+      sessionId,
       direction,
-      sourceFolder: upload ? localFolder : remoteFolder,
-      targetFolder: upload ? remoteFolder : localFolder,
+      sourceFolder,
+      targetFolder,
       entries: entries.map((entry) => ({
         name: entry.name,
         isDirectory: entry.isDirectory,
         size: entry.size,
       })),
     });
+  }
+
+  function remoteFolderOf(sessionId: string): string | null {
+    const session = sessions.find((item) => item.sessionId === sessionId);
+    return remoteFolders[sessionId] ?? session?.initial.path ?? null;
+  }
+
+  function transferFromPane(
+    direction: TransferDirection,
+    sessionId: string | undefined,
+    entries: readonly FileEntry[],
+  ) {
+    const remoteFolder = sessionId ? remoteFolderOf(sessionId) : null;
+    if (!sessionId || remoteFolder === null) {
+      setNotice("Connect to a server before transferring files.");
+      return;
+    }
+    if (localFolder === null) {
+      return;
+    }
+    const upload = direction === "upload";
+    requestTransfer(
+      direction,
+      sessionId,
+      upload ? localFolder : remoteFolder,
+      upload ? remoteFolder : localFolder,
+      entries,
+    );
+  }
+
+  function dropBetweenPanes(drag: DragStart, target: DropTarget) {
+    if (drag.paneId === target.paneId) {
+      return;
+    }
+    if (drag.paneId === LOCAL_PANE && target.paneId !== LOCAL_PANE) {
+      const destination = target.folder ?? remoteFolderOf(target.paneId);
+      if (destination !== null) {
+        requestTransfer(
+          "upload",
+          target.paneId,
+          drag.folder,
+          destination,
+          drag.entries,
+        );
+      }
+    } else if (drag.paneId !== LOCAL_PANE && target.paneId === LOCAL_PANE) {
+      const destination = target.folder ?? localFolder;
+      if (destination !== null) {
+        requestTransfer(
+          "download",
+          drag.paneId,
+          drag.folder,
+          destination,
+          drag.entries,
+        );
+      }
+    }
+  }
+
+  const pointerDrag = usePointerDrag(dropBetweenPanes);
+
+  async function dropFromExplorer(paths: string[], target: DropTarget) {
+    if (target.paneId === LOCAL_PANE) {
+      return;
+    }
+    const destination = target.folder ?? remoteFolderOf(target.paneId);
+    if (destination === null) {
+      return;
+    }
+    try {
+      const items = await api.describeLocalPaths(paths);
+      const folders = new Set(items.map((item) => item.parent));
+      const [parent] = folders;
+      if (parent === undefined) {
+        return;
+      }
+      if (folders.size > 1) {
+        setNotice("Drop items from one folder at a time.");
+        return;
+      }
+      requestTransfer("upload", target.paneId, parent, destination, items);
+    } catch (error) {
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Could not read the dropped items.",
+      );
+    }
+  }
+
+  const [externalHover, setExternalHover] = useState<string | null>(null);
+  useExternalDrop(
+    (paths, target) => void dropFromExplorer(paths, target),
+    setExternalHover,
+  );
+
+  function highlighted(paneId: string): boolean {
+    const hover = pointerDrag.active?.hoverPane ?? externalHover;
+    return (
+      hover === paneId && (pointerDrag.active !== null || paneId !== LOCAL_PANE)
+    );
   }
 
   return (
@@ -107,8 +210,11 @@ export function App() {
           <main className={styles.panes}>
             <LocalPane
               refreshSignal={transfers.finishedCount}
+              dropHighlight={highlighted(LOCAL_PANE)}
+              onDragStart={pointerDrag.begin}
+              consumeDragClick={pointerDrag.consumeClick}
               onUpload={(entries) => {
-                startTransfer("upload", activeSession?.sessionId, entries);
+                transferFromPane("upload", activeSession?.sessionId, entries);
               }}
               onFolderChange={setLocalFolder}
             />
@@ -118,8 +224,11 @@ export function App() {
                 session={session}
                 hidden={session.sessionId !== activeSession?.sessionId}
                 refreshSignal={transfers.finishedCount}
+                dropHighlight={highlighted(session.sessionId)}
+                onDragStart={pointerDrag.begin}
+                consumeDragClick={pointerDrag.consumeClick}
                 onDownload={(sessionId, entries) => {
-                  startTransfer("download", sessionId, entries);
+                  transferFromPane("download", sessionId, entries);
                 }}
                 onFolderChange={rememberRemoteFolder}
                 onReconnect={() => void connections.reconnect(session)}
@@ -149,6 +258,7 @@ export function App() {
           onClose={connections.closeDialog}
         />
       ) : null}
+      {pointerDrag.active ? <DragGhost drag={pointerDrag.active} /> : null}
       {flow.pending ? (
         <ConflictDialog
           conflicts={flow.pending.conflicts}

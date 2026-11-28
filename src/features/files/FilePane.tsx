@@ -1,12 +1,28 @@
-import { useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
+import {
+  ContextMenu,
+  type MenuItem,
+} from "../../components/ContextMenu/ContextMenu";
 import type { IconName } from "../../components/Icon";
 import type { DirectoryState } from "../../lib/directoryState";
 import type { FileEntry } from "../../lib/fileEntry";
+import { filterEntries } from "../../lib/filterEntries";
+import { paneKeyAction } from "../../lib/paneKeys";
 import { describeTransfer, summarizePane } from "../../lib/paneSummary";
 import { baseName, joinPath } from "../../lib/remotePath";
 import {
   EMPTY_SELECTION,
   selectOnClick,
+  stepFrom,
   type Selection,
 } from "../../lib/selection";
 import {
@@ -20,6 +36,7 @@ import { FileRow } from "./FileRow";
 import { PaneFooter } from "./PaneFooter";
 import { PaneMessage } from "./PaneMessage";
 import { PaneToolbar } from "./PaneToolbar";
+import { useEntryActions, type PaneActions } from "./useEntryActions";
 
 interface BlockedState {
   tone?: "neutral" | "problem";
@@ -29,19 +46,32 @@ interface BlockedState {
   onAction?: () => void;
 }
 
+export interface DragStart {
+  paneId: string;
+  folder: string;
+  entries: readonly FileEntry[];
+}
+
 interface FilePaneProps {
+  /** Identifies this pane to drag and drop: "local", or a session id. */
+  paneId: string;
   label: string;
   placeIcon: IconName;
   place: string;
   state: DirectoryState;
   transferVerb: "Upload" | "Download";
   latencyMs: number | null;
+  actions: PaneActions | null;
+  dropHighlight: boolean;
   onOpen: (path: string) => void;
   onRefresh: () => void;
   onBack: (() => void) | null;
   onUp: (() => void) | null;
   onTransfer: (entries: readonly FileEntry[]) => void;
   onFolderChange: (path: string) => void;
+  onDragStart: (event: PointerEvent, drag: DragStart) => void;
+  /** True once, right after a drag ended, so the release is not read as a click. */
+  consumeDragClick: () => boolean;
   /** Replaces the rows when the pane cannot show a folder, such as when disconnected. */
   blocked?: BlockedState;
 }
@@ -51,19 +81,29 @@ interface PathSelection {
   selection: Selection;
 }
 
+interface MenuState {
+  x: number;
+  y: number;
+}
+
 export function FilePane({
+  paneId,
   label,
   placeIcon,
   place,
   state,
   transferVerb,
   latencyMs,
+  actions,
+  dropHighlight,
   onOpen,
   onRefresh,
   onBack,
   onUp,
   onTransfer,
   onFolderChange,
+  onDragStart,
+  consumeDragClick,
   blocked,
 }: FilePaneProps) {
   const [sortKey, setSortKey] = useState<SortKey>("name");
@@ -72,19 +112,30 @@ export function FilePane({
     path: null,
     selection: EMPTY_SELECTION,
   });
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState("");
+  const [menu, setMenu] = useState<MenuState | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const focusAfterRender = useRef<string | null>(null);
 
   const { location } = state;
   const folderPath = location?.path;
+  const entryActions = useEntryActions(actions, onRefresh);
 
   useEffect(() => {
     if (folderPath !== undefined) {
       onFolderChange(folderPath);
     }
   }, [folderPath, onFolderChange]);
+
   const entries = useMemo(() => location?.entries ?? [], [location]);
+  const visible = useMemo(
+    () => filterEntries(entries, searching ? query : ""),
+    [entries, searching, query],
+  );
   const sorted = useMemo(
-    () => sortEntries(entries, sortKey, direction),
-    [entries, sortKey, direction],
+    () => sortEntries(visible, sortKey, direction),
+    [visible, sortKey, direction],
   );
   const visibleNames = useMemo(
     () => sorted.map((entry) => entry.name),
@@ -97,6 +148,24 @@ export function FilePane({
   );
   const now = new Date();
 
+  useEffect(() => {
+    const name = focusAfterRender.current;
+    if (name !== null) {
+      focusAfterRender.current = null;
+      listRef.current
+        ?.querySelector<HTMLElement>(`[data-row-name="${CSS.escape(name)}"]`)
+        ?.focus();
+    }
+  });
+
+  const closeMenu = useCallback(() => {
+    setMenu(null);
+  }, []);
+
+  function select(next: Selection) {
+    setChosen({ path: location?.path ?? null, selection: next });
+  }
+
   function changeSort(key: SortKey) {
     if (key === sortKey) {
       setDirection(direction === "ascending" ? "descending" : "ascending");
@@ -106,11 +175,166 @@ export function FilePane({
     }
   }
 
+  function toggleSearch() {
+    setSearching(!searching);
+    setQuery("");
+  }
+
   function summary(): string {
-    const text = summarizePane(entries.length, selectedEntries);
-    return location && location.skipped > 0
-      ? `${text}, ${String(location.skipped)} hidden`
-      : text;
+    const text = summarizePane(visible.length, selectedEntries);
+    const hidden =
+      location && location.skipped > 0
+        ? `, ${String(location.skipped)} hidden`
+        : "";
+    return searching && query.trim() !== ""
+      ? `${text} of ${String(entries.length)}${hidden}`
+      : `${text}${hidden}`;
+  }
+
+  function openEntry(entry: FileEntry) {
+    if (location && entry.isDirectory) {
+      onOpen(joinPath(location.path, entry.name));
+    }
+  }
+
+  function moveCursor(step: number, extend: boolean) {
+    const target = stepFrom(visibleNames, selection.anchor, step);
+    if (target === null) {
+      return;
+    }
+    select(
+      selectOnClick(selection, visibleNames, target, {
+        ctrl: false,
+        shift: extend,
+      }),
+    );
+    focusAfterRender.current = target;
+  }
+
+  function jumpTo(edge: "first" | "last") {
+    const target =
+      edge === "first"
+        ? visibleNames[0]
+        : visibleNames[visibleNames.length - 1];
+    if (target !== undefined) {
+      select(
+        selectOnClick(EMPTY_SELECTION, visibleNames, target, {
+          ctrl: false,
+          shift: false,
+        }),
+      );
+      focusAfterRender.current = target;
+    }
+  }
+
+  function handleKeys(event: KeyboardEvent<HTMLDivElement>) {
+    const action = paneKeyAction(event);
+    if (action === null) {
+      return;
+    }
+    event.preventDefault();
+    switch (action) {
+      case "delete":
+        entryActions.remove(selectedEntries);
+        break;
+      case "rename": {
+        const [only] = selectedEntries;
+        if (selectedEntries.length === 1 && only) {
+          entryActions.rename(only);
+        }
+        break;
+      }
+      case "refresh":
+        onRefresh();
+        break;
+      case "up":
+        onUp?.();
+        break;
+      case "select-all":
+        select({
+          selected: new Set(visibleNames),
+          anchor: visibleNames[0] ?? null,
+        });
+        break;
+      case "previous":
+        moveCursor(-1, false);
+        break;
+      case "next":
+        moveCursor(1, false);
+        break;
+      case "extend-previous":
+        moveCursor(-1, true);
+        break;
+      case "extend-next":
+        moveCursor(1, true);
+        break;
+      case "first":
+      case "last":
+        jumpTo(action);
+        break;
+    }
+  }
+
+  function openMenu(event: MouseEvent, entry: FileEntry | null) {
+    event.preventDefault();
+    if (entry && !selection.selected.has(entry.name)) {
+      select({ selected: new Set([entry.name]), anchor: entry.name });
+    }
+    setMenu({ x: event.clientX, y: event.clientY });
+  }
+
+  function menuItems(): MenuItem[] {
+    const [only] = selectedEntries;
+    const single = selectedEntries.length === 1 ? only : undefined;
+    const hasSelection = selectedEntries.length > 0;
+    return [
+      {
+        kind: "item",
+        label: "Open",
+        disabled: !single?.isDirectory,
+        onSelect: () => {
+          if (single) {
+            openEntry(single);
+          }
+        },
+      },
+      {
+        kind: "item",
+        label: transferVerb,
+        disabled: !hasSelection,
+        onSelect: () => {
+          onTransfer(selectedEntries);
+        },
+      },
+      { kind: "separator" },
+      {
+        kind: "item",
+        label: "Rename",
+        disabled: !single || !actions,
+        onSelect: () => {
+          if (single) {
+            entryActions.rename(single);
+          }
+        },
+      },
+      {
+        kind: "item",
+        label: "Delete",
+        destructive: true,
+        disabled: !hasSelection || !actions,
+        onSelect: () => {
+          entryActions.remove(selectedEntries);
+        },
+      },
+      { kind: "separator" },
+      {
+        kind: "item",
+        label: "New folder",
+        disabled: !actions,
+        onSelect: entryActions.newFolder,
+      },
+      { kind: "item", label: "Refresh", onSelect: onRefresh },
+    ];
   }
 
   function rows() {
@@ -143,13 +367,21 @@ export function FilePane({
         />
       );
     }
+    if (location && visible.length === 0) {
+      return <PaneMessage title="No names match the filter" />;
+    }
     return (
       <div
+        ref={listRef}
         className={styles.rows}
         role="listbox"
         aria-label={`${label} files`}
         aria-multiselectable
         aria-busy={state.status === "loading"}
+        onKeyDown={handleKeys}
+        onContextMenu={(event) => {
+          openMenu(event, null);
+        }}
       >
         {sorted.map((entry) => (
           <FileRow
@@ -157,18 +389,40 @@ export function FilePane({
             entry={entry}
             selected={selection.selected.has(entry.name)}
             now={now}
+            dropFolder={
+              entry.isDirectory && location
+                ? joinPath(location.path, entry.name)
+                : null
+            }
             onOpen={() => {
-              if (location) {
-                onOpen(joinPath(location.path, entry.name));
-              }
+              openEntry(entry);
             }}
             onClick={(event) => {
-              setChosen({
-                path: location?.path ?? null,
-                selection: selectOnClick(selection, visibleNames, entry.name, {
+              if (consumeDragClick()) {
+                return;
+              }
+              select(
+                selectOnClick(selection, visibleNames, entry.name, {
                   ctrl: event.ctrlKey || event.metaKey,
                   shift: event.shiftKey,
                 }),
+              );
+            }}
+            onContextMenu={(event) => {
+              event.stopPropagation();
+              openMenu(event, entry);
+            }}
+            onPointerDown={(event) => {
+              if (event.button !== 0 || !location) {
+                return;
+              }
+              const dragged = selection.selected.has(entry.name)
+                ? selectedEntries
+                : [entry];
+              onDragStart(event, {
+                paneId,
+                folder: location.path,
+                entries: dragged,
               });
             }}
           />
@@ -178,7 +432,12 @@ export function FilePane({
   }
 
   return (
-    <section className={styles.pane} aria-label={label}>
+    <section
+      className={styles.pane}
+      aria-label={label}
+      data-pane-id={paneId}
+      data-drop-highlight={dropHighlight}
+    >
       <PaneToolbar
         placeIcon={placeIcon}
         place={place}
@@ -187,6 +446,11 @@ export function FilePane({
         onBack={onBack}
         onUp={onUp}
         onRefresh={onRefresh}
+        onNewFolder={actions && location ? entryActions.newFolder : null}
+        searching={searching}
+        query={query}
+        onQueryChange={setQuery}
+        onToggleSearch={toggleSearch}
       />
       <ColumnHeader
         sortKey={sortKey}
@@ -206,6 +470,15 @@ export function FilePane({
         }}
         latencyMs={latencyMs}
       />
+      {menu ? (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          items={menuItems()}
+          onClose={closeMenu}
+        />
+      ) : null}
+      {entryActions.element}
     </section>
   );
 }

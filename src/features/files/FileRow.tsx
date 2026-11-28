@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent } from "react";
+import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import type { FileEntry } from "../../lib/fileEntry";
 import { formatBytes } from "../../lib/formatBytes";
 import { formatModified } from "../../lib/formatModified";
@@ -11,6 +11,10 @@ interface FileRowProps {
   now: Date;
   onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   onOpen: () => void;
+  onContextMenu: (event: MouseEvent<HTMLButtonElement>) => void;
+  onPointerDown: (event: PointerEvent<HTMLButtonElement>) => void;
+  /** Full path of this folder, so a drag can be dropped onto it. */
+  dropFolder: string | null;
 }
 
 export function FileRow({
@@ -19,6 +23,9 @@ export function FileRow({
   now,
   onClick,
   onOpen,
+  onContextMenu,
+  onPointerDown,
+  dropFolder,
 }: FileRowProps) {
   function openFolderOnEnter(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.key === "Enter" && entry.isDirectory) {
@@ -36,6 +43,10 @@ export function FileRow({
       onClick={onClick}
       onDoubleClick={entry.isDirectory ? onOpen : undefined}
       onKeyDown={openFolderOnEnter}
+      onContextMenu={onContextMenu}
+      onPointerDown={onPointerDown}
+      data-row-name={entry.name}
+      data-drop-folder={dropFolder ?? undefined}
     >
       <span className={styles.name}>
         <FileIcon name={entry.name} isDirectory={entry.isDirectory} />
