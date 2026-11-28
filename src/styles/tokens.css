@@ -52,6 +52,11 @@
   --radius-row: 8px;
   --radius-small: 7px;
 
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 260ms;
+
   --size-title-bar: 48px;
   --size-toolbar: 48px;
   --size-column-header: 30px;
