@@ -44,8 +44,10 @@ An open-source FTP and FTPS desktop client with a two-pane file view, a transfer
 - A transfer queue with two connections at a time, progress and speed, pause, resume with `REST`, cancel and retry. Downloads go to a `.part` file first, and the final size is checked. Conflicts ask for overwrite, skip or keep both, with an option to apply the answer to all.
 - An FTP console per server: `help`, `ls`, `cd`, `pwd`, `get`, `put`, `mkdir`, `rmdir`, `rm`, `mv`, `clear` and `quote`. Passwords are masked.
 - A local PowerShell terminal in the local pane's folder. It keeps running when you switch tabs and ends when the app closes.
-- A places sidebar for This PC, drives, Desktop, Documents and Downloads, and an editable path bar.
-- Settings for the theme (dark, light or midnight), the accent color and the number of simultaneous transfers.
+- A sidebar with your folders and drives, an editable path bar, and back and forward buttons.
+- Saved servers pinned as tabs with a connect button each, and a command palette (Ctrl K) to connect, add or edit servers.
+- Light, dark or system mode, six built-in themes, and your own themes made or imported from a name and an accent color.
+- Settings for encryption defaults, reconnecting, keep-alive, parallel transfers, what to do when a file exists, confirmations and the terminal font size.
 - Update checks against signed releases on GitHub. Turn them off, or choose to install without asking, in Settings.
 
 ## Built with
