@@ -119,6 +119,100 @@ const ICONS = {
     strokeWidth: 1.7,
     content: <path d="M8 3v10M4 9l4 4 4-4" />,
   },
+  forward: { viewBox: 16, content: <path d="m6 3.5 4.5 4.5L6 12.5" /> },
+  pin: {
+    viewBox: 16,
+    content: (
+      <path d="M9.5 2.5 13.5 6.5l-1.5.5-2 2 .5 3-1 1-2.5-2.5L3 13.5 2.5 13l3-2.5L3 8l1-1 3 .5 2-2z" />
+    ),
+  },
+  power: {
+    viewBox: 16,
+    strokeWidth: 1.6,
+    content: <path d="M8 2v5.5M4.7 4.2a5 5 0 1 0 6.6 0" />,
+  },
+  keyboard: {
+    viewBox: 16,
+    content: (
+      <path d="M2 4.5h12v7H2zM4.5 7h.01M7 7h.01M9.5 7h.01M12 7h.01M5 9.5h6" />
+    ),
+  },
+  palette: {
+    viewBox: 16,
+    content: (
+      <>
+        <path d="M8 2a6 6 0 1 0 0 12c1 0 1.5-.7 1.2-1.5-.3-.9.2-1.5 1.2-1.5H12a2 2 0 0 0 2-2c0-3-2.7-7-6-7z" />
+        <path d="M5 7.5h.01M7.5 5h.01M10.5 6h.01" />
+      </>
+    ),
+  },
+  bell: {
+    viewBox: 16,
+    content: <path d="M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3zM6.5 14h3" />,
+  },
+  shield: {
+    viewBox: 16,
+    content: <path d="M8 2 3 4v4c0 3 2 5 5 6 3-1 5-3 5-6V4z" />,
+  },
+  info: {
+    viewBox: 16,
+    content: (
+      <>
+        <circle cx="8" cy="8" r="6" />
+        <path d="M8 7.5V11M8 5.2h.01" />
+      </>
+    ),
+  },
+  copy: {
+    viewBox: 16,
+    content: <path d="M5.5 5.5h7v7h-7zM3.5 10.5v-7h7" />,
+  },
+  brush: {
+    viewBox: 16,
+    content: (
+      <path d="M12.5 2.5 6.5 8.5l1 1 6-6zM6 9c-1.7 0-2.5 1.3-2.5 3 0 .6-.5 1-1 1 .8.8 2 1 3 .5s1.5-1.5 1.5-2.5" />
+    ),
+  },
+  bolt: { viewBox: 16, content: <path d="M9 2 4 9h3.5L7 14l5-7H8.5z" /> },
+  check: {
+    viewBox: 16,
+    strokeWidth: 1.8,
+    content: <path d="m3.5 8.5 3 3 6-7" />,
+  },
+  transfers: {
+    viewBox: 16,
+    content: (
+      <path d="M5 13V3M2.5 5.5 5 3l2.5 2.5M11 3v10M8.5 10.5 11 13l2.5-2.5" />
+    ),
+  },
+  trash: {
+    viewBox: 16,
+    content: (
+      <path d="M3 4.5h10M6.5 4.5v-2h3v2M4.5 4.5l.5 9h6l.5-9M7 7v4M9 7v4" />
+    ),
+  },
+  pencil: {
+    viewBox: 16,
+    content: <path d="M3 13l.5-3L11 2.5 13.5 5 6 12.5zM9.5 4l2.5 2.5" />,
+  },
+  open: {
+    viewBox: 16,
+    content: <path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v3.5H3V4h3.5" />,
+  },
+  sun: {
+    viewBox: 16,
+    content: (
+      <>
+        <circle cx="8" cy="8" r="2.6" />
+        <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" />
+      </>
+    ),
+  },
+  moon: {
+    viewBox: 16,
+    content: <path d="M12.5 9.5A5 5 0 0 1 6.5 3.5a5.5 5.5 0 1 0 6 6z" />,
+  },
+  clear: { viewBox: 16, content: <path d="M3 8h10M5 5l-2 3 2 3" /> },
   minimize: { viewBox: 12, strokeWidth: 1, content: <path d="M2 6h8" /> },
   maximize: {
     viewBox: 12,

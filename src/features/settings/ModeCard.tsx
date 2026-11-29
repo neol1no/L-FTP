@@ -1,19 +1,19 @@
 import type { ReactNode } from "react";
-import styles from "./PreviewCard.module.css";
+import styles from "./ModeCard.module.css";
 
-interface PreviewCardProps {
+interface ModeCardProps {
   label: string;
   selected: boolean;
   onSelect: () => void;
   children: ReactNode;
 }
 
-export function PreviewCard({
+export function ModeCard({
   label,
   selected,
   onSelect,
   children,
-}: PreviewCardProps) {
+}: ModeCardProps) {
   return (
     <button
       type="button"
@@ -21,8 +21,8 @@ export function PreviewCard({
       aria-pressed={selected}
       onClick={onSelect}
     >
-      <span className={styles.frame}>{children}</span>
-      <span>{label}</span>
+      {children}
+      <span className={styles.label}>{label}</span>
     </button>
   );
 }

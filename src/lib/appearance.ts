@@ -1,67 +1,58 @@
-export type ThemeSetting = "system" | "dark" | "light" | "midnight";
-export type ThemeName = "dark" | "light" | "midnight";
-export type Accent = "violet" | "blue" | "green" | "orange";
+import {
+  DEFAULT_THEME,
+  buildPalette,
+  isHexColor,
+  resolveMode,
+  type ColorMode,
+} from "./themes";
 
 export interface Appearance {
-  theme: ThemeSetting;
-  accent: Accent;
+  mode: ColorMode;
+  themeId: string;
+  accent: string;
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
-  theme: "dark",
-  accent: "violet",
+  mode: "dark",
+  themeId: DEFAULT_THEME.id,
+  accent: DEFAULT_THEME.accent,
 };
 
-const THEMES: readonly ThemeSetting[] = ["system", "dark", "light", "midnight"];
-const ACCENTS: readonly Accent[] = ["violet", "blue", "green", "orange"];
-const CACHE_KEY = "lftp.appearance";
-
-/** "System" follows the operating system, which is either light or dark. */
-export function resolveTheme(
-  setting: ThemeSetting,
-  systemPrefersLight: boolean,
-): ThemeName {
-  if (setting === "system") {
-    return systemPrefersLight ? "light" : "dark";
-  }
-  return setting;
-}
+const MODES: readonly ColorMode[] = ["system", "light", "dark"];
+const CACHE_KEY = "lftp.appearance.v2";
 
 export function applyAppearance(
   root: HTMLElement,
   appearance: Appearance,
   systemPrefersLight: boolean,
 ): void {
-  root.dataset.theme = resolveTheme(appearance.theme, systemPrefersLight);
-  root.dataset.accent = appearance.accent;
+  const mode = resolveMode(appearance.mode, systemPrefersLight);
+  root.dataset.mode = mode;
+  for (const [name, value] of Object.entries(
+    buildPalette(appearance.accent, mode),
+  )) {
+    root.style.setProperty(name, value);
+  }
 }
 
-function isTheme(value: unknown): value is ThemeSetting {
-  return THEMES.some((theme) => theme === value);
+function isMode(value: unknown): value is ColorMode {
+  return MODES.some((mode) => mode === value);
 }
 
-function isAccent(value: unknown): value is Accent {
-  return ACCENTS.some((accent) => accent === value);
-}
-
-/**
- * The last appearance seen, kept in the browser so the first paint already
- * has the right colors while the saved settings are still loading.
- */
+/** The last appearance seen, so the first paint has the right colors. */
 export function readCachedAppearance(
   storage: Pick<Storage, "getItem">,
 ): Appearance {
   try {
     const parsed: unknown = JSON.parse(storage.getItem(CACHE_KEY) ?? "null");
     if (typeof parsed === "object" && parsed !== null) {
-      const { theme, accent } = parsed as Record<string, unknown>;
-      return {
-        theme: isTheme(theme) ? theme : DEFAULT_APPEARANCE.theme,
-        accent: isAccent(accent) ? accent : DEFAULT_APPEARANCE.accent,
-      };
+      const { mode, themeId, accent } = parsed as Record<string, unknown>;
+      if (isMode(mode) && typeof themeId === "string" && isHexColor(accent)) {
+        return { mode, themeId, accent };
+      }
     }
   } catch {
-    // A missing, blocked or damaged cache just means the defaults are used.
+    // A blocked or damaged cache just means the defaults are used.
   }
   return DEFAULT_APPEARANCE;
 }
@@ -73,6 +64,6 @@ export function cacheAppearance(
   try {
     storage.setItem(CACHE_KEY, JSON.stringify(appearance));
   } catch {
-    // The cache only speeds up the first paint, so a failure is harmless.
+    // Only the first paint depends on the cache.
   }
 }

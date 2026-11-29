@@ -5,9 +5,22 @@ import {
   cacheAppearance,
   readCachedAppearance,
 } from "../../lib/appearance";
+import { findTheme } from "../../lib/themes";
 
-const DEFAULT_SETTINGS: Omit<Settings, "theme" | "accent"> = {
+export const DEFAULT_SETTINGS: Settings = {
+  mode: "dark",
+  theme: "lftp",
+  customThemes: [],
+  defaultEncryption: "ftps",
+  reconnectAutomatically: true,
+  keepAliveSeconds: 60,
   concurrentTransfers: 2,
+  existingFile: "ask",
+  resumeTransfers: true,
+  confirmDelete: true,
+  confirmUnencrypted: true,
+  notifyTransfers: true,
+  terminalFontSize: 13,
   checkForUpdates: true,
   installUpdatesAutomatically: false,
 };
@@ -17,13 +30,14 @@ function prefersLight(): boolean {
 }
 
 function initialSettings(): Settings {
-  return { ...DEFAULT_SETTINGS, ...readCachedAppearance(localStorage) };
+  const cached = readCachedAppearance(localStorage);
+  return { ...DEFAULT_SETTINGS, mode: cached.mode, theme: cached.themeId };
 }
 
 /**
- * The saved preferences. Theme and accent are applied to the page as soon as
- * they change, and a copy is kept in the browser so the next start paints the
- * right colors before the saved settings arrive.
+ * The saved preferences. The theme is applied to the page as soon as it
+ * changes, and a copy of it is kept in the browser so the next start paints
+ * the right colors before the saved settings arrive.
  */
 export function useSettings() {
   const [settings, setSettings] = useState<Settings>(initialSettings);
@@ -45,18 +59,19 @@ export function useSettings() {
     );
   }, []);
 
-  const { theme, accent } = settings;
+  const { mode, theme, customThemes } = settings;
   useEffect(() => {
+    const appearance = {
+      mode,
+      themeId: theme,
+      accent: findTheme(theme, customThemes).accent,
+    };
     const apply = () => {
-      applyAppearance(
-        document.documentElement,
-        { theme, accent },
-        prefersLight(),
-      );
+      applyAppearance(document.documentElement, appearance, prefersLight());
     };
     apply();
-    cacheAppearance(localStorage, { theme, accent });
-    if (theme !== "system") {
+    cacheAppearance(localStorage, appearance);
+    if (mode !== "system") {
       return;
     }
     const query = window.matchMedia("(prefers-color-scheme: light)");
@@ -64,7 +79,7 @@ export function useSettings() {
     return () => {
       query.removeEventListener("change", apply);
     };
-  }, [theme, accent]);
+  }, [mode, theme, customThemes]);
 
   const update = useCallback(
     async (patch: Partial<Settings>) => {
@@ -84,7 +99,12 @@ export function useSettings() {
     [settings],
   );
 
-  return { settings, loaded, problem, update };
+  const restoreDefaults = useCallback(
+    () => update({ ...DEFAULT_SETTINGS, customThemes: settings.customThemes }),
+    [settings.customThemes, update],
+  );
+
+  return { settings, loaded, problem, update, restoreDefaults };
 }
 
 export type SettingsApi = ReturnType<typeof useSettings>;

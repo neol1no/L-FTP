@@ -1,31 +1,39 @@
-:root,
-[data-theme="dark"],
-[data-theme="midnight"] {
-  --color-background: #131218;
-  --color-panel: #1c1b24;
-  --color-terminal: #121117;
-  --color-border: #2c2a37;
-  --color-raised: #272532;
-  --color-raised-border: #3a3748;
-  --color-hover: #2b2937;
-  --color-segment-active: #302d3e;
-  --color-text: #ecebf3;
-  --color-text-muted: #a5a2b5;
-  --color-text-faint: #67637a;
-  --color-accent: #b8a9ff;
-  --color-on-accent: #17122e;
-  --color-row-selected: #37314f;
+/*
+ * Colors that depend on the theme (surfaces, text, accent) are written onto
+ * the root element by src/lib/appearance.ts. The values here are what shows
+ * before that runs, and everything that does not change with the theme.
+ */
+:root {
+  color-scheme: dark;
+
+  --color-background: #060607;
+  --color-panel: #0d0d0f;
+  --color-terminal: #0a0a0c;
+  --color-border: #1f1f23;
+  --color-raised: #151518;
+  --color-raised-border: #2c2c32;
+  --color-hover: #19191d;
+  --color-segment-active: #1c1c21;
+  --color-text: #f2f2f5;
+  --color-text-muted: #9a9aa5;
+  --color-text-faint: #5d5d68;
+  --color-accent: #7a5cff;
+  --color-accent-text: #a99bff;
+  --color-on-accent: #ffffff;
+  --color-row-selected: #1a1630;
   --color-row-selected-meta: #e2ddf7;
+  --color-backdrop: rgb(0 0 0 / 60%);
+
   --color-success: #86e3bb;
-  --color-success-background: #17302a;
-  --color-warning: #ffb597;
-  --color-warning-background: #3a2a24;
-  --color-badge: #403a5c;
-  --color-backdrop: rgb(0 0 0 / 55%);
-  --color-status-online: #6fdcae;
-  --color-status-offline: #706c82;
+  --color-success-background: #14281f;
+  --color-warning: #ffb06a;
+  --color-warning-background: #2c2012;
+  --color-danger: #ff6b6b;
+  --color-badge: #26262d;
+  --color-status-online: #3ddc84;
+  --color-status-offline: #ff5d5d;
   --color-terminal-text: #dcd9e8;
-  --color-terminal-dim: #9490a8;
+  --color-terminal-dim: #8a8798;
 
   --mark-tile: #111113;
   --mark-top: #ffffff;
@@ -42,102 +50,51 @@
   --badge-image-text: #86e3bb;
   --badge-video-background: #43293a;
   --badge-video-text: #ffa8d2;
-  --badge-other-background: #35333f;
+  --badge-other-background: #2a2a31;
   --badge-other-text: #c9c6d6;
 
   --font-ui: "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --font-size-ui: 13px;
+  --font-size-ui: 14px;
   --font-size-small: 12px;
 
-  --radius-panel: 12px;
-  --radius-row: 8px;
-  --radius-small: 7px;
+  --radius-panel: 16px;
+  --radius-row: 10px;
+  --radius-small: 8px;
+  --radius-pill: 999px;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 120ms;
   --duration-base: 180ms;
   --duration-slow: 260ms;
 
-  --size-title-bar: 48px;
+  --size-title-bar: 44px;
+  --size-sidebar: 184px;
   --size-toolbar: 48px;
-  --size-column-header: 30px;
-  --size-row: 34px;
+  --size-column-header: 32px;
+  --size-row: 31px;
   --size-pane-footer: 40px;
   --size-dock-tab-bar: 44px;
   --size-gap: 8px;
-  --size-column-size: 72px;
-  --size-column-modified: 96px;
+  --size-column-size: 80px;
+  --size-column-modified: 100px;
 }
 
-/*
- * Accents and themes. The :root block above is the default: the dark theme
- * with the violet accent. Terminal areas stay dark in every theme, because
- * terminal programs choose their colors for a dark background.
- */
-
-[data-accent="blue"] {
-  --color-accent: #8cc4ff;
-}
-
-[data-accent="green"] {
-  --color-accent: #7fdcc0;
-}
-
-[data-accent="orange"] {
-  --color-accent: #ffb88a;
-}
-
-[data-accent="blue"],
-[data-accent="green"],
-[data-accent="orange"] {
-  --color-row-selected: color-mix(
-    in srgb,
-    var(--color-accent) 20%,
-    var(--color-panel)
-  );
-}
-
-[data-theme="midnight"] {
-  --color-background: #000000;
-  --color-panel: #0b0b0e;
-  --color-border: #1c1b23;
-  --color-raised: #14131a;
-  --color-raised-border: #2a2833;
-  --color-hover: #17161d;
-  --color-segment-active: #201e2b;
-  --color-backdrop: rgb(0 0 0 / 70%);
-}
-
-[data-theme="midnight"][data-accent="violet"] {
-  --color-row-selected: #2a2540;
-}
-
-[data-theme="light"] {
+:root[data-mode="light"] {
   color-scheme: light;
 
-  --color-background: #ebeaf2;
-  --color-panel: #ffffff;
-  --color-border: #dddbe7;
-  --color-raised: #f5f4fa;
-  --color-raised-border: #cfcddc;
-  --color-hover: #eeedf5;
-  --color-segment-active: #e4e1f1;
-  --color-text: #1c1a26;
-  --color-text-muted: #5e5a72;
-  --color-text-faint: #8d89a0;
-  --color-accent: #5b46d6;
   --color-on-accent: #ffffff;
-  --color-row-selected: color-mix(in srgb, var(--color-accent) 14%, #ffffff);
   --color-row-selected-meta: #3a3070;
+  --color-backdrop: rgb(20 18 36 / 40%);
+
   --color-success: #0d7a52;
   --color-success-background: #d8f2e6;
-  --color-warning: #b4440f;
-  --color-warning-background: #fde6dc;
-  --color-badge: #d9d4f0;
-  --color-backdrop: rgb(24 20 40 / 38%);
+  --color-warning: #a8530a;
+  --color-warning-background: #fdebd2;
+  --color-danger: #c62828;
+  --color-badge: #e6e6ec;
   --color-status-online: #1fb67a;
-  --color-status-offline: #a8a4ba;
+  --color-status-offline: #d9363e;
 
   --badge-html-background: #ffe3d6;
   --badge-html-text: #b4440f;
@@ -149,18 +106,6 @@
   --badge-image-text: #0d7a52;
   --badge-video-background: #fbdceb;
   --badge-video-text: #b0306f;
-  --badge-other-background: #e6e4ee;
+  --badge-other-background: #e8e8ee;
   --badge-other-text: #58546a;
-}
-
-[data-theme="light"][data-accent="blue"] {
-  --color-accent: #1f6fd1;
-}
-
-[data-theme="light"][data-accent="green"] {
-  --color-accent: #0d8a62;
-}
-
-[data-theme="light"][data-accent="orange"] {
-  --color-accent: #c2561a;
 }

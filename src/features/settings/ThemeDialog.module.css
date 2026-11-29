@@ -1,0 +1,44 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.color {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.color input {
+  width: 48px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  cursor: pointer;
+}
+
+.text {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-row);
+  background: var(--color-background);
+  box-shadow: inset 0 0 0 1px var(--color-raised-border);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  resize: vertical;
+}
+
+.problem {
+  margin: 12px 0 0;
+  color: var(--color-warning);
+}

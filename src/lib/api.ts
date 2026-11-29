@@ -1,5 +1,5 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
-import type { Accent, ThemeSetting } from "./appearance";
+import type { ColorMode, Theme } from "./themes";
 import type { Encryption } from "./workspace";
 
 export interface SavedServer {
@@ -140,12 +140,29 @@ export interface Place {
   kind: PlaceKind;
 }
 
+export type ExistingFilePolicy = "ask" | "overwrite" | "skip" | "keepBoth";
+
 export interface Settings {
-  theme: ThemeSetting;
-  accent: Accent;
+  mode: ColorMode;
+  theme: string;
+  customThemes: Theme[];
+  defaultEncryption: Encryption;
+  reconnectAutomatically: boolean;
+  keepAliveSeconds: number;
   concurrentTransfers: number;
+  existingFile: ExistingFilePolicy;
+  resumeTransfers: boolean;
+  confirmDelete: boolean;
+  confirmUnencrypted: boolean;
+  notifyTransfers: boolean;
+  terminalFontSize: number;
   checkForUpdates: boolean;
   installUpdatesAutomatically: boolean;
+}
+
+export interface TrustedCertificate {
+  host: string;
+  fingerprint: string;
 }
 
 export interface UpdateStatus {
@@ -316,6 +333,10 @@ export const api = {
     call<undefined>("remote_delete", { sessionId, folder, entries }),
   checkForUpdate: () => call<UpdateStatus>("check_for_update"),
   installUpdate: () => call<undefined>("install_update"),
+  listTrustedCertificates: () =>
+    call<TrustedCertificate[]>("list_trusted_certificates"),
+  forgetCertificate: (host: string, port: number) =>
+    call<undefined>("forget_certificate", { host, port }),
   getSettings: () => call<Settings>("get_settings"),
   saveSettings: (settings: Settings) =>
     call<Settings>("save_settings", { settings }),

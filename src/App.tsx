@@ -330,7 +330,11 @@ export function App() {
       {settingsOpen ? (
         <SettingsDialog
           settings={settings}
-          updates={<UpdateControls updates={updates} />}
+          updateControls={<UpdateControls updates={updates} />}
+          servers={connections.servers}
+          onNewServer={connections.openDialog}
+          onEditServer={connections.openDialog}
+          onDeleteServer={(server) => void connections.deleteServer(server)}
           onClose={() => {
             setSettingsOpen(false);
           }}
