@@ -70,6 +70,7 @@ def main():
     parser.add_argument("--no-mlsd", action="store_true")
     parser.add_argument("--max-connections", type=int, default=256)
     parser.add_argument("--no-rest", action="store_true")
+    parser.add_argument("--no-epsv", action="store_true")
     parser.add_argument("--no-size", action="store_true")
     parser.add_argument("--throttle", type=int, default=0, help="KB per second")
     arguments = parser.parse_args()
@@ -98,6 +99,10 @@ def main():
     if arguments.no_size:
         handler.proto_cmds = {
             name: spec for name, spec in handler.proto_cmds.items() if name != "SIZE"
+        }
+    if arguments.no_epsv:
+        handler.proto_cmds = {
+            name: spec for name, spec in handler.proto_cmds.items() if name != "EPSV"
         }
     if arguments.no_rest:
         handler.proto_cmds = {

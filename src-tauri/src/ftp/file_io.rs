@@ -151,6 +151,7 @@ impl FtpSession {
             };
             match started {
                 Ok(stream) => break stream,
+                Err(error) if is_unsupported(&error) && self.fall_back_to_passive() => {}
                 Err(error) if offset > 0 && is_unsupported(&error) => offset = 0,
                 Err(error) => return Err(map_ftp_error(error)),
             }
@@ -228,6 +229,7 @@ impl FtpSession {
             };
             match started {
                 Ok(stream) => break stream,
+                Err(error) if is_unsupported(&error) && self.fall_back_to_passive() => {}
                 Err(error) if offset > 0 && is_unsupported(&error) => offset = 0,
                 Err(error) => return Err(map_ftp_error(error)),
             }

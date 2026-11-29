@@ -181,6 +181,37 @@ async fn restarts_an_upload_from_zero_when_the_server_has_no_rest() {
 }
 
 #[tokio::test]
+async fn transfers_with_passive_mode_when_the_server_has_no_epsv() {
+    let server = TestServer::start(ServerOptions {
+        no_epsv: true,
+        ..ServerOptions::default()
+    });
+    let content = sample(30_000);
+    server.write_file("down.bin", &content);
+    let work = tempfile::tempdir().expect("tempdir");
+    let part = work.path().join("down.bin.part");
+    let source = work.path().join("up.bin");
+    std::fs::write(&source, &content).expect("write");
+    let (_sender, mut signal) = running();
+    let mut session = connect(&server).await;
+
+    session
+        .download("/down.bin", &part, 0, &mut signal, &mut |_| {})
+        .await
+        .expect("download");
+    session
+        .upload(&source, "/up.bin", 0, &mut signal, &mut |_| {})
+        .await
+        .expect("upload");
+
+    assert_eq!(std::fs::read(&part).expect("read"), content);
+    assert_eq!(
+        std::fs::read(server.root.path().join("up.bin")).expect("read"),
+        content
+    );
+}
+
+#[tokio::test]
 async fn resumes_a_partial_upload() {
     let server = TestServer::start(ServerOptions::default());
     let content = sample(200_000);

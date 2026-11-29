@@ -283,6 +283,17 @@ impl FtpSession {
         false
     }
 
+    /// Switches from EPSV to PASV for servers that do not know EPSV. Returns
+    /// false when PASV is already in use.
+    pub(super) fn fall_back_to_passive(&mut self) -> bool {
+        if self.mode != Mode::ExtendedPassive {
+            return false;
+        }
+        self.mode = Mode::Passive;
+        self.stream.set_mode(Mode::Passive);
+        true
+    }
+
     /// Round-trip time of a NOOP, which also keeps the connection alive.
     pub async fn ping(&mut self) -> Result<Duration, AppError> {
         let started = Instant::now();
