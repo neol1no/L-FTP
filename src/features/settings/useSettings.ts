@@ -81,6 +81,14 @@ export function useSettings() {
     };
   }, [mode, theme, customThemes]);
 
+  const { terminalFontSize } = settings;
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      "--font-size-terminal",
+      `${String(terminalFontSize)}px`,
+    );
+  }, [terminalFontSize]);
+
   const update = useCallback(
     async (patch: Partial<Settings>) => {
       const previous = settings;

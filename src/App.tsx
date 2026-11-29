@@ -3,6 +3,7 @@ import styles from "./App.module.css";
 import { MessageDialog } from "./components/MessageDialog/MessageDialog";
 import { TitleBar } from "./components/TitleBar/TitleBar";
 import { ConnectionDialogs } from "./features/connections/ConnectionDialogs";
+import { useAutoReconnect } from "./features/connections/useAutoReconnect";
 import { useConnectionFlow } from "./features/connections/useConnectionFlow";
 import { useConnections } from "./features/connections/useConnections";
 import { Dock, type ConsoleView, type TabRequest } from "./features/dock/Dock";
@@ -21,6 +22,8 @@ import {
   type PageId,
 } from "./features/settings/SettingsDialog";
 import { useSettings } from "./features/settings/useSettings";
+import { ToastStack } from "./features/notifications/ToastStack";
+import { useTransferNotices } from "./features/notifications/useTransferNotices";
 import { Sidebar } from "./features/sidebar/Sidebar";
 import { LocalTerminalView } from "./features/terminal/LocalTerminalView";
 import { ConflictDialog } from "./features/transfers/ConflictDialog";
@@ -63,7 +66,11 @@ export function App() {
     checkForUpdates: settings.settings.checkForUpdates,
     installUpdatesAutomatically: settings.settings.installUpdatesAutomatically,
   });
-  const flow = useTransferFlow();
+  const flow = useTransferFlow(settings.settings.existingFile);
+  const noticeStack = useTransferNotices(
+    transfers.transfers,
+    settings.settings.notifyTransfers,
+  );
   const consoles = useConsoles(connections.sessions);
   const navigation = usePaneNavigation();
   const [localFolder, setLocalFolder] = useState<string | null>(null);
@@ -92,6 +99,8 @@ export function App() {
     confirmUnencrypted: settings.settings.confirmUnencrypted,
     onConnected: selectTab,
   });
+
+  useAutoReconnect(settings.settings.reconnectAutomatically, connections);
 
   useEffect(() => {
     void api.listPlaces().then(setPlaces);
@@ -432,6 +441,7 @@ export function App() {
           <LocalTerminalView
             visible={view === "terminal"}
             folder={localFolder}
+            fontSize={settings.settings.terminalFontSize}
           />
           {view === "terminal" ? null : (
             <>
@@ -531,6 +541,10 @@ export function App() {
         />
       ) : null}
       {pointerDrag.active ? <DragGhost drag={pointerDrag.active} /> : null}
+      <ToastStack
+        notices={noticeStack.notices}
+        onDismiss={noticeStack.dismiss}
+      />
       {flow.pending ? (
         <ConflictDialog
           conflicts={flow.pending.conflicts}

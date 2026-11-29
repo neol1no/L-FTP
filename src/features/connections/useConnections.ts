@@ -87,7 +87,7 @@ export function useConnections() {
   }, []);
 
   const connect = useCallback(
-    async (server: SavedServer, password: string | null) => {
+    async (server: SavedServer, password: string | null, silent = false) => {
       setConnecting(true);
       setConnectError(null);
       try {
@@ -116,7 +116,7 @@ export function useConnections() {
             password,
             certificate: error.certificate,
           });
-        } else {
+        } else if (!silent) {
           setConnectError(messageOf(error));
         }
         return false;

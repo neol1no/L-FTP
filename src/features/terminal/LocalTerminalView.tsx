@@ -11,6 +11,7 @@ interface LocalTerminalViewProps {
   visible: boolean;
   /** The local pane's folder. The shell starts there. */
   folder: string | null;
+  fontSize: number;
 }
 
 function cssColor(name: string): string {
@@ -19,10 +20,10 @@ function cssColor(name: string): string {
     .trim();
 }
 
-function createTerminal(): Terminal {
+function createTerminal(fontSize: number): Terminal {
   return new Terminal({
     fontFamily: cssColor("--font-mono"),
-    fontSize: 13,
+    fontSize,
     cursorBlink: true,
     scrollback: 5000,
     theme: {
@@ -38,11 +39,16 @@ function createTerminal(): Terminal {
  * A real PowerShell in a pseudo-terminal. The view stays mounted while hidden,
  * so switching tabs never interrupts the shell.
  */
-export function LocalTerminalView({ visible, folder }: LocalTerminalViewProps) {
+export function LocalTerminalView({
+  visible,
+  folder,
+  fontSize,
+}: LocalTerminalViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const started = useRef(false);
+  const initialFontSize = useRef(fontSize);
   const [exited, setExited] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -63,11 +69,19 @@ export function LocalTerminalView({ visible, folder }: LocalTerminalViewProps) {
   }
 
   useEffect(() => {
+    const terminal = terminalRef.current;
+    if (terminal) {
+      terminal.options.fontSize = fontSize;
+      fitRef.current?.fit();
+    }
+  }, [fontSize]);
+
+  useEffect(() => {
     const container = containerRef.current;
     if (!container) {
       return;
     }
-    const terminal = createTerminal();
+    const terminal = createTerminal(initialFontSize.current);
     const fit = new FitAddon();
     terminal.loadAddon(fit);
     terminal.open(container);
