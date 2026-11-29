@@ -66,6 +66,8 @@ pub fn run() {
             updates::check_for_update,
             updates::install_update,
             settings_commands::get_settings,
+            settings_commands::list_trusted_certificates,
+            settings_commands::forget_certificate,
             settings_commands::save_settings,
             console_commands::run_console_command,
             terminal_commands::terminal_start,

@@ -24,6 +24,20 @@ impl TrustStore {
         Ok(trusted.remove(&key(host, port)))
     }
 
+    /// Every trusted certificate as `host:port` with its fingerprint.
+    pub fn all(&self) -> Result<Vec<(String, String)>, AppError> {
+        let trusted: BTreeMap<String, String> = json_file::read(&self.path)?;
+        Ok(trusted.into_iter().collect())
+    }
+
+    pub fn forget(&self, host: &str, port: u16) -> Result<(), AppError> {
+        let mut trusted: BTreeMap<String, String> = json_file::read(&self.path)?;
+        if trusted.remove(&key(host, port)).is_some() {
+            json_file::write(&self.path, &trusted)?;
+        }
+        Ok(())
+    }
+
     pub fn trust(&self, host: &str, port: u16, fingerprint: &str) -> Result<(), AppError> {
         let mut trusted: BTreeMap<String, String> = json_file::read(&self.path)?;
         trusted.insert(key(host, port), fingerprint.to_string());
@@ -66,6 +80,19 @@ mod tests {
         assert_eq!(
             store.fingerprint("files.test", 21).expect("read"),
             Some("AA".into())
+        );
+    }
+
+    #[test]
+    fn a_forgotten_certificate_is_asked_about_again() {
+        let (_directory, store) = store();
+        store.trust("files.test", 21, "AA").expect("trust");
+        store.trust("other.test", 21, "BB").expect("trust");
+        store.forget("Files.Test", 21).expect("forget");
+        assert_eq!(store.fingerprint("files.test", 21).expect("read"), None);
+        assert_eq!(
+            store.all().expect("all"),
+            vec![("other.test:21".to_string(), "BB".to_string())]
         );
     }
 
