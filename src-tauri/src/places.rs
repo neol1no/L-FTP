@@ -23,10 +23,13 @@ pub enum PlaceKind {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Place {
     pub name: String,
     pub path: String,
     pub kind: PlaceKind,
+    /// Space left on a drive, when the system says.
+    pub free_bytes: Option<u64>,
 }
 
 /// Roots of the drives that exist right now, such as `C:\`.
@@ -41,6 +44,27 @@ pub fn drive_roots() -> Vec<PathBuf> {
 #[cfg(not(windows))]
 pub fn drive_roots() -> Vec<PathBuf> {
     vec![PathBuf::from("/")]
+}
+
+/// Bytes a drive has free for the current user.
+#[cfg(windows)]
+fn free_space(root: &Path) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+
+    use windows::core::PCWSTR;
+    use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+
+    let wide: Vec<u16> = root.as_os_str().encode_wide().chain([0]).collect();
+    let mut free = 0_u64;
+    // SAFETY: the path is null-terminated and `free` is valid for the call.
+    unsafe { GetDiskFreeSpaceExW(PCWSTR(wide.as_ptr()), Some(&mut free), None, None) }
+        .ok()
+        .map(|()| free)
+}
+
+#[cfg(not(windows))]
+fn free_space(_root: &Path) -> Option<u64> {
+    None
 }
 
 /// `This PC/C:` is how the file list names a drive it just listed. Turn it
@@ -79,6 +103,7 @@ fn place(name: &str, folder: Option<PathBuf>, kind: PlaceKind) -> Option<Place> 
         name: name.to_string(),
         path: folder.display().to_string(),
         kind,
+        free_bytes: None,
     })
 }
 
@@ -98,6 +123,7 @@ pub fn build_places(folders: KnownFolders, drives: Vec<PathBuf>) -> Vec<Place> {
         name: THIS_PC.to_string(),
         path: THIS_PC.to_string(),
         kind: PlaceKind::ThisPc,
+        free_bytes: None,
     }];
     places.extend(
         [
@@ -121,6 +147,7 @@ pub fn build_places(folders: KnownFolders, drives: Vec<PathBuf>) -> Vec<Place> {
             } else {
                 name.into()
             },
+            free_bytes: free_space(&root),
             path: text,
             kind: PlaceKind::Drive,
         }
