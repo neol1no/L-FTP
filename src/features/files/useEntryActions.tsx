@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
+import { MessageDialog } from "../../components/MessageDialog/MessageDialog";
 import { PromptDialog } from "../../components/PromptDialog/PromptDialog";
 import type { FileEntry } from "../../lib/fileEntry";
 
@@ -33,10 +34,12 @@ function deleteTitle(entries: readonly FileEntry[]): string {
 export function useEntryActions(
   actions: PaneActions | null,
   afterChange: () => void,
+  confirmDelete: boolean,
 ) {
   const [dialog, setDialog] = useState<ActiveDialog | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
   function open(next: ActiveDialog) {
     if (actions) {
@@ -59,6 +62,9 @@ export function useEntryActions(
       setError(messageOf(failure));
       // The folder may have changed even though this step failed.
       afterChange();
+      if (dialog === null) {
+        setProblem(messageOf(failure));
+      }
     } finally {
       setBusy(false);
     }
@@ -114,6 +120,18 @@ export function useEntryActions(
     );
   }
 
+  if (problem !== null) {
+    element = (
+      <MessageDialog
+        title="Could not finish"
+        message={problem}
+        onClose={() => {
+          setProblem(null);
+        }}
+      />
+    );
+  }
+
   return {
     element,
     newFolder: () => {
@@ -123,8 +141,13 @@ export function useEntryActions(
       open({ kind: "rename", entry });
     },
     remove: (entries: readonly FileEntry[]) => {
-      if (entries.length > 0) {
+      if (entries.length === 0) {
+        return;
+      }
+      if (confirmDelete) {
         open({ kind: "delete", entries });
+      } else {
+        void run((a) => a.remove(entries));
       }
     },
   };

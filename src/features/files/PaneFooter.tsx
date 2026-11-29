@@ -3,24 +3,35 @@ import styles from "./PaneFooter.module.css";
 
 interface PaneFooterProps {
   summary: string;
-  transferLabel: string | null;
+  /** Set while something is selected, to offer moving it to the other side. */
+  transferVerb: "Upload" | "Download" | null;
+  transferTitle: string;
   onTransfer: () => void;
   latencyMs: number | null;
 }
 
 export function PaneFooter({
   summary,
-  transferLabel,
+  transferVerb,
+  transferTitle,
   onTransfer,
   latencyMs,
 }: PaneFooterProps) {
   return (
     <div className={styles.footer}>
       <span>{summary}</span>
-      {transferLabel ? (
-        <button type="button" className={styles.transfer} onClick={onTransfer}>
-          {transferLabel}
-          <Icon name="arrow-right" size={14} />
+      {transferVerb ? (
+        <button
+          type="button"
+          className={styles.transfer}
+          title={transferTitle}
+          onClick={onTransfer}
+        >
+          <Icon
+            name={transferVerb === "Upload" ? "upload" : "download"}
+            size={14}
+          />
+          {transferVerb}
         </button>
       ) : null}
       {latencyMs === null ? null : (

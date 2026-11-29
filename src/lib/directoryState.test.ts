@@ -18,6 +18,7 @@ const ready = (path: string, history: string[] = []): DirectoryState => ({
   status: "ready",
   error: null,
   history,
+  forward: [],
 });
 
 describe("directoryReducer", () => {

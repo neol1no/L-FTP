@@ -26,6 +26,15 @@ describe("paneKeyAction", () => {
     expect(press("End")).toBe("last");
   });
 
+  it("maps transfer, copy path and new folder to their shortcuts", () => {
+    expect(press("u", { ctrlKey: true })).toBe("transfer");
+    expect(press("u")).toBeNull();
+    expect(press("C", { ctrlKey: true, shiftKey: true })).toBe("copy-path");
+    expect(press("c", { ctrlKey: true })).toBeNull();
+    expect(press("N", { ctrlKey: true, shiftKey: true })).toBe("new-folder");
+    expect(press("n", { ctrlKey: true })).toBeNull();
+  });
+
   it("selects everything only with Ctrl or Command", () => {
     expect(press("a", { ctrlKey: true })).toBe("select-all");
     expect(press("A", { metaKey: true })).toBe("select-all");

@@ -44,7 +44,6 @@ export function useConnections() {
   const [servers, setServers] = useState<readonly SavedServer[]>([]);
   const [sessions, setSessions] = useState<readonly OpenSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
   const [certificateRequest, setCertificateRequest] =
@@ -105,7 +104,6 @@ export function useConnections() {
           },
         ]);
         setActiveSessionId(connected.sessionId);
-        setDialogOpen(false);
         return true;
       } catch (error) {
         if (
@@ -120,7 +118,6 @@ export function useConnections() {
           });
         } else {
           setConnectError(messageOf(error));
-          setDialogOpen(true);
         }
         return false;
       } finally {
@@ -140,7 +137,6 @@ export function useConnections() {
     } catch (error) {
       setCertificateRequest(null);
       setConnectError(messageOf(error));
-      setDialogOpen(true);
       return;
     }
     setCertificateRequest(null);
@@ -155,6 +151,7 @@ export function useConnections() {
           ? current.map((server) => (server.id === saved.id ? saved : server))
           : [...current, saved],
       );
+      return saved;
     },
     [],
   );
@@ -190,16 +187,11 @@ export function useConnections() {
     sessions,
     activeSession,
     selectSession: setActiveSessionId,
-    dialogOpen,
-    openDialog: () => {
-      setConnectError(null);
-      setDialogOpen(true);
-    },
-    closeDialog: () => {
-      setDialogOpen(false);
-    },
     connecting,
     connectError,
+    clearConnectError: () => {
+      setConnectError(null);
+    },
     connect,
     certificateRequest,
     trustCertificate,
@@ -212,3 +204,4 @@ export function useConnections() {
     reconnect,
   };
 }
+export type ConnectionsApi = ReturnType<typeof useConnections>;

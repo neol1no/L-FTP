@@ -21,9 +21,9 @@ describe("summarizePane", () => {
     expect(summarizePane(1, [])).toBe("1 item");
   });
 
-  it("reports the selection and the total size of its files", () => {
+  it("reports how many of the items are selected", () => {
     const selected = [file("a", 8 * 1024), file("b", 21 * 1024), folder("c")];
-    expect(summarizePane(11, selected)).toBe("3 of 11 selected, 29 KB");
+    expect(summarizePane(11, selected)).toBe("3 of 11 selected");
   });
 });
 

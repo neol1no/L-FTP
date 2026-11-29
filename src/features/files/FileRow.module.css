@@ -15,11 +15,13 @@
 }
 
 .row:hover {
-  filter: brightness(1.18);
+  background: var(--color-hover);
 }
 
 .row[aria-selected="true"] {
   background: var(--color-row-selected);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--color-accent) 45%, transparent);
 }
 
 .name {
@@ -37,7 +39,7 @@
 .meta {
   text-align: right;
   color: var(--color-text-muted);
-  font-size: var(--font-size-small);
+  font-size: 13px;
 }
 
 .row[aria-selected="true"] .meta {

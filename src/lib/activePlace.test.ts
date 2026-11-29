@@ -3,11 +3,16 @@ import { activePlace } from "./activePlace";
 import type { Place } from "./api";
 
 const places: Place[] = [
-  { name: "This PC", path: "This PC", kind: "thispc" },
-  { name: "Home", path: "C:\\Users\\Neo", kind: "home" },
-  { name: "Downloads", path: "C:\\Users\\Neo\\Downloads", kind: "downloads" },
-  { name: "C:", path: "C:\\", kind: "drive" },
-  { name: "D:", path: "D:\\", kind: "drive" },
+  { name: "This PC", path: "This PC", kind: "thispc", freeBytes: null },
+  { name: "Home", path: "C:\\Users\\Neo", kind: "home", freeBytes: null },
+  {
+    name: "Downloads",
+    path: "C:\\Users\\Neo\\Downloads",
+    kind: "downloads",
+    freeBytes: null,
+  },
+  { name: "C:", path: "C:\\", kind: "drive", freeBytes: null },
+  { name: "D:", path: "D:\\", kind: "drive", freeBytes: null },
 ];
 
 describe("activePlace", () => {

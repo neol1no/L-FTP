@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type SubmitEvent,
 } from "react";
+import { Icon } from "../../components/Icon";
 import type { ConsoleLine } from "../../lib/api";
 import { isSensitiveCommand, stepHistory } from "../../lib/commandHistory";
 import styles from "./ConsolePanel.module.css";
@@ -96,6 +97,14 @@ export function ConsolePanel({
           autoComplete="off"
           spellCheck={false}
         />
+        <button
+          type="submit"
+          className={styles.send}
+          aria-label="Run command"
+          disabled={unavailableReason !== null || command.trim() === ""}
+        >
+          <Icon name="up" size={16} />
+        </button>
       </form>
     </div>
   );

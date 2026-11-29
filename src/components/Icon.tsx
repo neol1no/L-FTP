@@ -119,6 +119,10 @@ const ICONS = {
     strokeWidth: 1.7,
     content: <path d="M8 3v10M4 9l4 4 4-4" />,
   },
+  plug: {
+    viewBox: 16,
+    content: <path d="M6 2v3M10 2v3M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0zM8 11v3" />,
+  },
   forward: { viewBox: 16, content: <path d="m6 3.5 4.5 4.5L6 12.5" /> },
   pin: {
     viewBox: 16,

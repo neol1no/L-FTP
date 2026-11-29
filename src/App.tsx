@@ -1,41 +1,63 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import styles from "./App.module.css";
 import { MessageDialog } from "./components/MessageDialog/MessageDialog";
 import { TitleBar } from "./components/TitleBar/TitleBar";
-import { CertificatePrompt } from "./features/connections/CertificatePrompt";
-import { ConnectDialog } from "./features/connections/ConnectDialog";
+import { ConnectionDialogs } from "./features/connections/ConnectionDialogs";
+import { useConnectionFlow } from "./features/connections/useConnectionFlow";
 import { useConnections } from "./features/connections/useConnections";
-import { Dock, type ConsoleView } from "./features/dock/Dock";
+import { Dock, type ConsoleView, type TabRequest } from "./features/dock/Dock";
 import { useConsoles } from "./features/dock/useConsoles";
 import { useTransfers } from "./features/dock/useTransfers";
 import { DragGhost } from "./features/files/DragGhost";
 import type { DragStart } from "./features/files/FilePane";
-import { LocalPane } from "./features/files/LocalPane";
+import { LocalPane, type FolderRequest } from "./features/files/LocalPane";
 import { NotConnectedPane } from "./features/files/NotConnectedPane";
 import { ServerPane } from "./features/files/ServerPane";
 import { useExternalDrop } from "./features/files/useExternalDrop";
+import { usePaneNavigation } from "./features/files/usePaneNavigation";
 import { usePointerDrag } from "./features/files/usePointerDrag";
+import {
+  SettingsDialog,
+  type PageId,
+} from "./features/settings/SettingsDialog";
+import { useSettings } from "./features/settings/useSettings";
+import { Sidebar } from "./features/sidebar/Sidebar";
+import { LocalTerminalView } from "./features/terminal/LocalTerminalView";
 import { ConflictDialog } from "./features/transfers/ConflictDialog";
 import { useTransferFlow } from "./features/transfers/useTransferFlow";
 import { UpdateBanner } from "./features/updates/UpdateBanner";
 import { UpdateControls } from "./features/updates/UpdateControls";
 import { useUpdates } from "./features/updates/useUpdates";
-import { SettingsDialog } from "./features/settings/SettingsDialog";
-import { useSettings } from "./features/settings/useSettings";
-import { LocalTerminalView } from "./features/terminal/LocalTerminalView";
-import { api, type TransferDirection } from "./lib/api";
+import { api, type Place, type TransferDirection } from "./lib/api";
 import type { DropTarget } from "./lib/dropTarget";
 import type { FileEntry } from "./lib/fileEntry";
 import { baseName } from "./lib/remotePath";
 import type { ServerTab, WorkspaceView } from "./lib/workspace";
 
 const LOCAL_PANE = "local";
+const SIDEBAR_KEY = "lftp.sidebarOpen";
+
+function readSidebarPreference(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) !== "false";
+  } catch {
+    return true;
+  }
+}
+
+function rememberSidebarPreference(open: boolean) {
+  try {
+    localStorage.setItem(SIDEBAR_KEY, String(open));
+  } catch {
+    // A blocked store only means the choice is not remembered.
+  }
+}
 
 export function App() {
   const connections = useConnections();
   const transfers = useTransfers();
   const settings = useSettings();
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsPage, setSettingsPage] = useState<PageId | null>(null);
   const updates = useUpdates({
     loaded: settings.loaded,
     checkForUpdates: settings.settings.checkForUpdates,
@@ -43,21 +65,64 @@ export function App() {
   });
   const flow = useTransferFlow();
   const consoles = useConsoles(connections.sessions);
+  const navigation = usePaneNavigation();
   const [localFolder, setLocalFolder] = useState<string | null>(null);
   const [remoteFolders, setRemoteFolders] = useState<Record<string, string>>(
     {},
   );
   const [notice, setNotice] = useState<string | null>(null);
   const [view, setView] = useState<WorkspaceView>("files");
-  const { sessions, activeSession } = connections;
+  const [sidebarOpen, setSidebarOpen] = useState(readSidebarPreference);
+  const [places, setPlaces] = useState<readonly Place[]>([]);
+  const [folderRequest, setFolderRequest] = useState<FolderRequest | null>(
+    null,
+  );
+  const [tabRequest, setTabRequest] = useState<TabRequest | null>(null);
+  const [selectedTabId, setSelectedTabId] = useState<string | null>(null);
+  const [activePane, setActivePane] = useState(LOCAL_PANE);
+  const { sessions } = connections;
 
-  const tabs: ServerTab[] = sessions.map((session) => ({
-    id: session.sessionId,
-    name: session.server.name,
-    online: session.closedReason === null,
-    encryption: session.server.encryption,
-  }));
-  const activeTab = tabs.find((tab) => tab.id === activeSession?.sessionId);
+  const selectTab = useCallback((serverId: string) => {
+    setSelectedTabId(serverId);
+    setActivePane(serverId);
+    setView("files");
+  }, []);
+  const connecting = useConnectionFlow({
+    connections,
+    confirmUnencrypted: settings.settings.confirmUnencrypted,
+    onConnected: selectTab,
+  });
+
+  useEffect(() => {
+    void api.listPlaces().then(setPlaces);
+  }, []);
+
+  const sessionOf = (serverId: string) =>
+    sessions.find((session) => session.server.id === serverId);
+
+  const tabs: ServerTab[] = connections.servers
+    .filter(
+      (server) =>
+        !connecting.isTemporary(server.id) ||
+        sessionOf(server.id) !== undefined,
+    )
+    .map((server) => ({
+      id: server.id,
+      name: server.name,
+      pinned: !connecting.isTemporary(server.id),
+      online: sessionOf(server.id)?.closedReason === null,
+      connecting: connecting.pendingServerId === server.id,
+      encryption: server.encryption,
+    }));
+  const activeTab = tabs.find((tab) => tab.id === selectedTabId) ?? tabs[0];
+  const activeSession = activeTab ? sessionOf(activeTab.id) : undefined;
+  const activeServer = connections.servers.find(
+    (server) => server.id === activeTab?.id,
+  );
+  const activeNavigation = navigation.of(
+    view === "files" ? activePane : LOCAL_PANE,
+  );
+
   // Files arriving, or the console changing the server, mean the panes are stale.
   const refreshSignal = transfers.finishedCount + consoles.commandsRun;
 
@@ -72,7 +137,7 @@ export function App() {
   } else if (activeSession.closedReason !== null) {
     consoleUnavailable = "This connection is closed";
   } else if (localFolder === null) {
-    consoleUnavailable = "Loading�";
+    consoleUnavailable = "Loading…";
   }
   const consoleView: ConsoleView = {
     lines: activeConsole?.lines ?? [],
@@ -257,86 +322,211 @@ export function App() {
     );
   }
 
+  function togglePower(serverId: string) {
+    const server = connections.servers.find((item) => item.id === serverId);
+    if (!server) {
+      return;
+    }
+    selectTab(serverId);
+    if (sessionOf(serverId)?.closedReason === null) {
+      connecting.disconnect(server);
+    } else {
+      const stale = sessionOf(serverId);
+      if (stale) {
+        connections.closeSession(stale.sessionId);
+      }
+      connecting.connectTo(server);
+    }
+  }
+
+  function toggleSidebar() {
+    setSidebarOpen(!sidebarOpen);
+    rememberSidebarPreference(!sidebarOpen);
+  }
+
+  const openPalette = connecting.openPalette;
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (!event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      if (event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        openPalette();
+      } else if (event.key === ",") {
+        event.preventDefault();
+        setSettingsPage("general");
+      } else if (event.key.toLowerCase() === "b") {
+        event.preventDefault();
+        setSidebarOpen((open) => {
+          rememberSidebarPreference(!open);
+          return !open;
+        });
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openPalette]);
+
   return (
     <div className={styles.app}>
       <TitleBar
-        servers={tabs}
-        activeServer={activeTab}
+        tabs={tabs}
+        activeTabId={activeTab?.id ?? null}
         view={view}
-        onSelectServer={(sessionId) => {
-          connections.selectSession(sessionId);
-          setView("files");
-        }}
-        onCloseServer={connections.closeSession}
+        sidebarOpen={sidebarOpen}
+        encryption={
+          activeSession?.closedReason === null && activeServer
+            ? activeServer.encryption
+            : null
+        }
+        onToggleSidebar={toggleSidebar}
+        onBack={activeNavigation.back}
+        onForward={activeNavigation.forward}
+        onSelectTab={selectTab}
+        onTogglePower={togglePower}
         onSelectTerminal={() => {
           setView("terminal");
         }}
-        onNewConnection={connections.openDialog}
-        onOpenSettings={() => {
-          setSettingsOpen(true);
-        }}
+        onNewConnection={openPalette}
       />
       <UpdateBanner updates={updates} />
-      <LocalTerminalView visible={view === "terminal"} folder={localFolder} />
-      {view === "terminal" ? null : (
-        <>
-          <main className={styles.panes}>
-            <LocalPane
-              refreshSignal={refreshSignal}
-              dropHighlight={highlighted(LOCAL_PANE)}
-              onDragStart={pointerDrag.begin}
-              consumeDragClick={pointerDrag.consumeClick}
-              onUpload={(entries) => {
-                transferFromPane("upload", activeSession?.sessionId, entries);
-              }}
-              onFolderChange={setLocalFolder}
-            />
-            {sessions.map((session) => (
-              <ServerPane
-                key={session.sessionId}
-                session={session}
-                hidden={session.sessionId !== activeSession?.sessionId}
-                refreshSignal={refreshSignal}
-                dropHighlight={highlighted(session.sessionId)}
-                onDragStart={pointerDrag.begin}
-                consumeDragClick={pointerDrag.consumeClick}
-                onDownload={(sessionId, entries) => {
-                  transferFromPane("download", sessionId, entries);
-                }}
-                onFolderChange={rememberRemoteFolder}
-                onReconnect={() => void connections.reconnect(session)}
-              />
-            ))}
-            {sessions.length === 0 ? (
-              <NotConnectedPane onConnect={connections.openDialog} />
-            ) : null}
-          </main>
-          <Dock transfers={transfers} console={consoleView} />
-        </>
-      )}
-      {connections.dialogOpen ? (
-        <ConnectDialog
-          servers={connections.servers}
-          connecting={connections.connecting}
-          connectError={connections.connectError ?? connections.loadError}
-          onConnect={(server, password) =>
-            void connections.connect(server, password)
+      <div className={styles.body}>
+        <Sidebar
+          open={sidebarOpen}
+          places={places}
+          currentPath={localFolder}
+          transferCount={
+            transfers.transfers.filter(
+              (transfer) =>
+                transfer.status === "active" || transfer.status === "queued",
+            ).length
           }
-          onSave={connections.saveServer}
-          onDelete={connections.deleteServer}
-          onClose={connections.closeDialog}
+          updateAvailable={updates.phase === "available"}
+          onOpenPlace={(path) => {
+            setView("files");
+            setActivePane(LOCAL_PANE);
+            setFolderRequest((current) => ({
+              path,
+              id: (current?.id ?? 0) + 1,
+            }));
+          }}
+          onSearch={openPalette}
+          onOpenSettings={() => {
+            setSettingsPage("general");
+          }}
+          onOpenTransfers={() => {
+            setView("files");
+            setTabRequest((current) => ({
+              tab: "transfers",
+              id: (current?.id ?? 0) + 1,
+            }));
+          }}
+          onOpenUpdates={() => {
+            setSettingsPage("updates");
+          }}
         />
-      ) : null}
-      {settingsOpen ? (
+        <div className={styles.workspace}>
+          <LocalTerminalView
+            visible={view === "terminal"}
+            folder={localFolder}
+          />
+          {view === "terminal" ? null : (
+            <>
+              <main
+                className={styles.panes}
+                onPointerDownCapture={(event) => {
+                  const pane = (
+                    event.target as HTMLElement
+                  ).closest<HTMLElement>("[data-pane-id]");
+                  if (pane?.dataset.paneId && pane.dataset.paneId !== "none") {
+                    setActivePane(pane.dataset.paneId);
+                  }
+                }}
+              >
+                <LocalPane
+                  refreshSignal={refreshSignal}
+                  dropHighlight={highlighted(LOCAL_PANE)}
+                  confirmDelete={settings.settings.confirmDelete}
+                  openRequest={folderRequest}
+                  navigation={navigation}
+                  onDragStart={pointerDrag.begin}
+                  consumeDragClick={pointerDrag.consumeClick}
+                  onUpload={(entries) => {
+                    transferFromPane(
+                      "upload",
+                      activeSession?.sessionId,
+                      entries,
+                    );
+                  }}
+                  onFolderChange={setLocalFolder}
+                />
+                {sessions.map((session) => (
+                  <ServerPane
+                    key={session.sessionId}
+                    session={session}
+                    hidden={session.sessionId !== activeSession?.sessionId}
+                    refreshSignal={refreshSignal}
+                    dropHighlight={highlighted(session.sessionId)}
+                    confirmDelete={settings.settings.confirmDelete}
+                    navigation={navigation}
+                    onDragStart={pointerDrag.begin}
+                    consumeDragClick={pointerDrag.consumeClick}
+                    onDownload={(sessionId, entries) => {
+                      transferFromPane("download", sessionId, entries);
+                    }}
+                    onFolderChange={rememberRemoteFolder}
+                    onReconnect={() => {
+                      connections.closeSession(session.sessionId);
+                      connecting.connectTo(session.server);
+                    }}
+                  />
+                ))}
+                {activeSession ? null : (
+                  <NotConnectedPane
+                    serverName={activeServer?.name ?? null}
+                    busy={connecting.pendingServerId !== null}
+                    onConnect={() => {
+                      if (activeServer) {
+                        connecting.connectTo(activeServer);
+                      } else {
+                        openPalette();
+                      }
+                    }}
+                  />
+                )}
+              </main>
+              <Dock
+                transfers={transfers}
+                console={consoleView}
+                tabRequest={tabRequest}
+              />
+            </>
+          )}
+        </div>
+      </div>
+      <ConnectionDialogs
+        connections={connections}
+        flow={connecting}
+        defaultEncryption={settings.settings.defaultEncryption}
+      />
+      {settingsPage ? (
         <SettingsDialog
           settings={settings}
+          initialPage={settingsPage}
           updateControls={<UpdateControls updates={updates} />}
           servers={connections.servers}
-          onNewServer={connections.openDialog}
-          onEditServer={connections.openDialog}
-          onDeleteServer={(server) => void connections.deleteServer(server)}
+          onNewServer={() => {
+            connecting.openForm(null);
+          }}
+          onEditServer={(server) => {
+            connecting.openForm(server);
+          }}
+          onDeleteServer={connecting.askToDelete}
           onClose={() => {
-            setSettingsOpen(false);
+            setSettingsPage(null);
           }}
         />
       ) : null}
@@ -357,14 +547,6 @@ export function App() {
             flow.dismissProblem();
             setNotice(null);
           }}
-        />
-      ) : null}
-      {connections.certificateRequest ? (
-        <CertificatePrompt
-          certificate={connections.certificateRequest.certificate}
-          busy={connections.connecting}
-          onTrust={() => void connections.trustCertificate()}
-          onCancel={connections.cancelCertificate}
         />
       ) : null}
     </div>

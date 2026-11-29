@@ -4,6 +4,9 @@ export type PaneKeyAction =
   | "refresh"
   | "up"
   | "select-all"
+  | "transfer"
+  | "copy-path"
+  | "new-folder"
   | "previous"
   | "next"
   | "extend-previous"
@@ -41,6 +44,15 @@ export function paneKeyAction(event: KeyInput): PaneKeyAction | null {
     case "a":
     case "A":
       return command ? "select-all" : null;
+    case "u":
+    case "U":
+      return command && !event.shiftKey ? "transfer" : null;
+    case "c":
+    case "C":
+      return command && event.shiftKey ? "copy-path" : null;
+    case "n":
+    case "N":
+      return command && event.shiftKey ? "new-folder" : null;
     default:
       return null;
   }

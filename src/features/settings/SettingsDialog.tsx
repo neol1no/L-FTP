@@ -16,6 +16,7 @@ import { UpdatesPage } from "./pages/UpdatesPage";
 
 interface SettingsDialogProps {
   settings: SettingsApi;
+  initialPage: PageId;
   updateControls: ReactNode;
   servers: readonly SavedServer[];
   onNewServer: () => void;
@@ -24,7 +25,7 @@ interface SettingsDialogProps {
   onClose: () => void;
 }
 
-type PageId =
+export type PageId =
   | "general"
   | "appearance"
   | "keybindings"
@@ -72,6 +73,7 @@ const NAV: readonly NavGroup[] = [
 
 export function SettingsDialog({
   settings,
+  initialPage,
   updateControls,
   servers,
   onNewServer,
@@ -81,7 +83,7 @@ export function SettingsDialog({
 }: SettingsDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const [page, setPage] = useState<PageId>("general");
+  const [page, setPage] = useState<PageId>(initialPage);
   const [search, setSearch] = useState("");
 
   useEffect(() => {

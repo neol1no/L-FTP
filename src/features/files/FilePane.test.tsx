@@ -41,6 +41,7 @@ function stateWith(count: number): DirectoryState {
     status: "ready",
     error: null,
     history: [],
+    forward: [],
   };
 }
 
@@ -61,9 +62,9 @@ function render(count: number) {
         latencyMs={null}
         actions={null}
         dropHighlight={false}
+        confirmDelete
         onOpen={none}
         onRefresh={none}
-        onBack={null}
         onUp={null}
         onTransfer={none}
         onFolderChange={none}

@@ -9,6 +9,9 @@ const DEFAULT_PORT = 21;
 
 interface ServerFormProps {
   server: SavedServer | null;
+  /** What a new server starts with. */
+  defaults: { encryption: Encryption; host: string };
+  submitLabel: string;
   error: string | null;
   busy: boolean;
   onSave: (server: ServerInput, password: string | null) => void;
@@ -17,18 +20,20 @@ interface ServerFormProps {
 
 export function ServerForm({
   server,
+  defaults,
+  submitLabel,
   error,
   busy,
   onSave,
   onCancel,
 }: ServerFormProps) {
   const [name, setName] = useState(server?.name ?? "");
-  const [host, setHost] = useState(server?.host ?? "");
+  const [host, setHost] = useState(server?.host ?? defaults.host);
   const [port, setPort] = useState(String(server?.port ?? DEFAULT_PORT));
   const [user, setUser] = useState(server?.user ?? "");
   const [password, setPassword] = useState("");
   const [encryption, setEncryption] = useState<Encryption>(
-    server?.encryption ?? "ftps",
+    server?.encryption ?? defaults.encryption,
   );
   const [startFolder, setStartFolder] = useState(server?.startFolder ?? "");
   const [plainConfirmed, setPlainConfirmed] = useState(
@@ -173,9 +178,9 @@ export function ServerForm({
         </p>
       ) : null}
       <div className={styles.actions}>
-        <Button onClick={onCancel}>Back</Button>
+        <Button onClick={onCancel}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={!canSave}>
-          Save server
+          {submitLabel}
         </Button>
       </div>
     </form>

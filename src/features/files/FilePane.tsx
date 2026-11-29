@@ -8,7 +8,6 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
-  type ReactNode,
 } from "react";
 import {
   ContextMenu,
@@ -47,6 +46,8 @@ interface BlockedState {
   title: string;
   message?: string;
   actionLabel?: string;
+  actionIcon?: IconName;
+  actionHint?: string;
   onAction?: () => void;
 }
 
@@ -69,7 +70,6 @@ interface FilePaneProps {
   dropHighlight: boolean;
   onOpen: (path: string) => void;
   onRefresh: () => void;
-  onBack: (() => void) | null;
   onUp: (() => void) | null;
   onTransfer: (entries: readonly FileEntry[]) => void;
   onFolderChange: (path: string) => void;
@@ -78,8 +78,7 @@ interface FilePaneProps {
   consumeDragClick: () => boolean;
   /** Replaces the rows when the pane cannot show a folder, such as when disconnected. */
   blocked?: BlockedState;
-  /** Shortcuts shown to the left of the list, when the pane has any. */
-  sidebar?: { open: boolean; content: ReactNode; onToggle: () => void };
+  confirmDelete: boolean;
 }
 
 const OVERSCAN_ROWS = 8;
@@ -107,14 +106,13 @@ export function FilePane({
   dropHighlight,
   onOpen,
   onRefresh,
-  onBack,
   onUp,
   onTransfer,
   onFolderChange,
   onDragStart,
   consumeDragClick,
   blocked,
-  sidebar,
+  confirmDelete,
 }: FilePaneProps) {
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [direction, setDirection] = useState<SortDirection>("ascending");
@@ -135,7 +133,7 @@ export function FilePane({
 
   const { location } = state;
   const folderPath = location?.path;
-  const entryActions = useEntryActions(actions, onRefresh);
+  const entryActions = useEntryActions(actions, onRefresh, confirmDelete);
 
   useEffect(() => {
     if (folderPath !== undefined) {
@@ -162,6 +160,10 @@ export function FilePane({
     selection.selected.has(entry.name),
   );
   const hasRows = sorted.length > 0;
+  const transferLabel =
+    transferVerb === "Upload"
+      ? "Upload to server"
+      : "Download to this computer";
   const now = new Date();
   const rowWindow = visibleRange(
     viewport.scrollTop,
@@ -329,6 +331,17 @@ export function FilePane({
       case "up":
         onUp?.();
         break;
+      case "transfer":
+        if (selectedEntries.length > 0) {
+          onTransfer(selectedEntries);
+        }
+        break;
+      case "copy-path":
+        copyPath();
+        break;
+      case "new-folder":
+        entryActions.newFolder();
+        break;
       case "select-all":
         select({
           selected: new Set(visibleNames),
@@ -354,6 +367,18 @@ export function FilePane({
     }
   }
 
+  function copyPath() {
+    if (!location) {
+      return;
+    }
+    const [only] = selectedEntries;
+    const target =
+      selectedEntries.length === 1 && only
+        ? joinPath(location.path, only.name)
+        : location.path;
+    void navigator.clipboard.writeText(target).catch(() => undefined);
+  }
+
   function openMenu(event: MouseEvent, entry: FileEntry | null) {
     event.preventDefault();
     if (entry && !selection.selected.has(entry.name)) {
@@ -370,6 +395,8 @@ export function FilePane({
       {
         kind: "item",
         label: "Open",
+        icon: "open",
+        shortcut: "Enter",
         disabled: !single?.isDirectory,
         onSelect: () => {
           if (single) {
@@ -379,16 +406,28 @@ export function FilePane({
       },
       {
         kind: "item",
-        label: transferVerb,
+        label: transferLabel,
+        icon: transferVerb === "Upload" ? "upload" : "download",
+        shortcut: "Ctrl U",
         disabled: !hasSelection,
         onSelect: () => {
           onTransfer(selectedEntries);
         },
       },
+      {
+        kind: "item",
+        label: "Copy path",
+        icon: "copy",
+        shortcut: "Ctrl Shift C",
+        disabled: !location,
+        onSelect: copyPath,
+      },
       { kind: "separator" },
       {
         kind: "item",
         label: "Rename",
+        icon: "pencil",
+        shortcut: "F2",
         disabled: !single || !actions,
         onSelect: () => {
           if (single) {
@@ -399,6 +438,8 @@ export function FilePane({
       {
         kind: "item",
         label: "Delete",
+        icon: "trash",
+        shortcut: "Del",
         destructive: true,
         disabled: !hasSelection || !actions,
         onSelect: () => {
@@ -409,10 +450,18 @@ export function FilePane({
       {
         kind: "item",
         label: "New folder",
+        icon: "new-folder",
+        shortcut: "Ctrl Shift N",
         disabled: !actions,
         onSelect: entryActions.newFolder,
       },
-      { kind: "item", label: "Refresh", onSelect: onRefresh },
+      {
+        kind: "item",
+        label: "Refresh",
+        icon: "refresh",
+        shortcut: "F5",
+        onSelect: onRefresh,
+      },
     ];
   }
 
@@ -551,19 +600,13 @@ export function FilePane({
         place={place}
         path={location?.path ?? null}
         onNavigate={blocked ? null : onOpen}
-        onBack={onBack}
-        onUp={onUp}
         onRefresh={onRefresh}
-        onNewFolder={actions && location ? entryActions.newFolder : null}
         searching={searching}
         query={query}
         onQueryChange={setQuery}
         onToggleSearch={toggleSearch}
-        sidebarOpen={sidebar ? sidebar.open : null}
-        onToggleSidebar={sidebar?.onToggle ?? null}
       />
       <div className={styles.content}>
-        {sidebar?.open ? sidebar.content : null}
         <div className={styles.main}>
           <ColumnHeader
             sortKey={sortKey}
@@ -575,11 +618,8 @@ export function FilePane({
       </div>
       <PaneFooter
         summary={summary()}
-        transferLabel={
-          selectedEntries.length > 0
-            ? describeTransfer(transferVerb, selectedEntries)
-            : null
-        }
+        transferVerb={selectedEntries.length > 0 ? transferVerb : null}
+        transferTitle={describeTransfer(transferVerb, selectedEntries)}
         onTransfer={() => {
           onTransfer(selectedEntries);
         }}

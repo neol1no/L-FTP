@@ -1,5 +1,4 @@
 import type { FileEntry } from "./fileEntry";
-import { formatBytes } from "./formatBytes";
 
 function plural(count: number, singular: string, pluralForm: string): string {
   return count === 1 ? singular : pluralForm;
@@ -12,8 +11,7 @@ export function summarizePane(
   if (selected.length === 0) {
     return `${String(total)} ${plural(total, "item", "items")}`;
   }
-  const bytes = selected.reduce((sum, entry) => sum + (entry.size ?? 0), 0);
-  return `${String(selected.length)} of ${String(total)} selected, ${formatBytes(bytes)}`;
+  return `${String(selected.length)} of ${String(total)} selected`;
 }
 
 /** Folders count as items, so the label says "items" as soon as one is selected. */

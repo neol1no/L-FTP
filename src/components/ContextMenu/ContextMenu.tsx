@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Icon, type IconName } from "../Icon";
 import styles from "./ContextMenu.module.css";
 
 export type MenuItem =
@@ -8,6 +9,8 @@ export type MenuItem =
       onSelect: () => void;
       disabled?: boolean;
       destructive?: boolean;
+      icon?: IconName;
+      shortcut?: string;
     }
   | { kind: "separator" };
 
@@ -111,7 +114,13 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
               item.onSelect();
             }}
           >
-            {item.label}
+            <span className={styles.icon}>
+              {item.icon ? <Icon name={item.icon} size={15} /> : null}
+            </span>
+            <span className={styles.label}>{item.label}</span>
+            {item.shortcut ? (
+              <span className={styles.shortcut}>{item.shortcut}</span>
+            ) : null}
           </button>
         ),
       )}

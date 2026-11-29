@@ -15,7 +15,7 @@ export function EncryptionBadge({ encryption }: EncryptionBadgeProps) {
       title={isEncrypted ? "Encrypted with TLS" : "Not encrypted"}
     >
       <Icon name={isEncrypted ? "lock" : "warning"} size={12} />
-      {isEncrypted ? "FTPS" : "Plain FTP"}
+      {isEncrypted ? "FTPS, encrypted" : "Plain FTP, not encrypted"}
     </span>
   );
 }

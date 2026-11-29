@@ -6,7 +6,7 @@ interface TitleBarTabProps {
   active: boolean;
   onSelect: () => void;
   leading: ReactNode;
-  onClose?: () => void;
+  trailing?: ReactNode;
 }
 
 export function TitleBarTab({
@@ -14,7 +14,7 @@ export function TitleBarTab({
   active,
   onSelect,
   leading,
-  onClose,
+  trailing,
 }: TitleBarTabProps) {
   return (
     <div className={styles.tab} data-active={active}>
@@ -25,18 +25,9 @@ export function TitleBarTab({
         onClick={onSelect}
       >
         {leading}
-        {label}
+        <span className={styles.label}>{label}</span>
       </button>
-      {onClose ? (
-        <button
-          type="button"
-          className={styles.close}
-          aria-label={`Close ${label}`}
-          onClick={onClose}
-        >
-          ×
-        </button>
-      ) : null}
+      {trailing}
     </div>
   );
 }

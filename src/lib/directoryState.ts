@@ -8,7 +8,7 @@ export interface DirectoryLocation {
   skipped: number;
 }
 
-export type LoadMode = "visit" | "back" | "refresh";
+export type LoadMode = "visit" | "back" | "forward" | "refresh";
 
 export interface DirectoryState {
   location: DirectoryLocation | null;
@@ -16,6 +16,8 @@ export interface DirectoryState {
   error: string | null;
   /** Folders left behind by visiting new ones, most recent last. */
   history: readonly string[];
+  /** Folders left by going back, most recent last. */
+  forward: readonly string[];
 }
 
 export type DirectoryAction =
@@ -28,21 +30,34 @@ export const INITIAL_DIRECTORY_STATE: DirectoryState = {
   status: "loading",
   error: null,
   history: [],
+  forward: [],
 };
 
 function nextHistory(
   state: DirectoryState,
   arrived: DirectoryLocation,
   mode: LoadMode,
-): readonly string[] {
-  if (mode === "back") {
-    return state.history.slice(0, -1);
-  }
+): Pick<DirectoryState, "history" | "forward"> {
   const left = state.location?.path;
-  if (mode === "visit" && left !== undefined && left !== arrived.path) {
-    return [...state.history, left];
+  const moved = left !== undefined && left !== arrived.path;
+  switch (mode) {
+    case "back":
+      return {
+        history: state.history.slice(0, -1),
+        forward: moved ? [...state.forward, left] : state.forward,
+      };
+    case "forward":
+      return {
+        history: moved ? [...state.history, left] : state.history,
+        forward: state.forward.slice(0, -1),
+      };
+    case "visit":
+      return moved
+        ? { history: [...state.history, left], forward: [] }
+        : { history: state.history, forward: state.forward };
+    case "refresh":
+      return { history: state.history, forward: state.forward };
   }
-  return state.history;
 }
 
 export function directoryReducer(
@@ -57,7 +72,7 @@ export function directoryReducer(
         location: action.location,
         status: "ready",
         error: null,
-        history: nextHistory(state, action.location, action.mode),
+        ...nextHistory(state, action.location, action.mode),
       };
     case "load-failed":
       return { ...state, status: "error", error: action.message };

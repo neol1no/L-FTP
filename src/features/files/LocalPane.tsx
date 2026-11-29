@@ -1,40 +1,25 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type PointerEvent,
-} from "react";
-import { api, type Place } from "../../lib/api";
+import { useCallback, useEffect, useMemo, type PointerEvent } from "react";
+import { api } from "../../lib/api";
 import type { FileEntry } from "../../lib/fileEntry";
 import { fromLocal } from "../../lib/locations";
 import { joinPath } from "../../lib/remotePath";
 import { FilePane, type DragStart } from "./FilePane";
-import { PlacesSidebar } from "./PlacesSidebar";
+import type { PaneNavigationApi } from "./usePaneNavigation";
 import type { PaneActions } from "./useEntryActions";
 import { useDirectory } from "./useDirectory";
 
-const SIDEBAR_KEY = "lftp.placesOpen";
-
-function readSidebarPreference(): boolean {
-  try {
-    return localStorage.getItem(SIDEBAR_KEY) !== "false";
-  } catch {
-    return true;
-  }
-}
-
-function rememberSidebarPreference(open: boolean) {
-  try {
-    localStorage.setItem(SIDEBAR_KEY, String(open));
-  } catch {
-    // A blocked store only means the choice is not remembered.
-  }
+export interface FolderRequest {
+  path: string;
+  id: number;
 }
 
 interface LocalPaneProps {
   refreshSignal: number;
   dropHighlight: boolean;
+  confirmDelete: boolean;
+  /** A folder the places sidebar asked to open. */
+  openRequest: FolderRequest | null;
+  navigation: PaneNavigationApi;
   onUpload: (entries: readonly FileEntry[]) => void;
   onFolderChange: (path: string) => void;
   onDragStart: (event: PointerEvent, drag: DragStart) => void;
@@ -44,6 +29,9 @@ interface LocalPaneProps {
 export function LocalPane({
   refreshSignal,
   dropHighlight,
+  confirmDelete,
+  openRequest,
+  navigation,
   onUpload,
   onFolderChange,
   onDragStart,
@@ -55,17 +43,22 @@ export function LocalPane({
   );
   const directory = useDirectory(load, null, null, refreshSignal);
   const folder = directory.state.location?.path;
-  const [places, setPlaces] = useState<readonly Place[]>([]);
-  const [sidebarOpen, setSidebarOpen] = useState(readSidebarPreference);
+  const { open } = directory;
 
   useEffect(() => {
-    void api.listPlaces().then(setPlaces);
-  }, []);
+    if (openRequest) {
+      open(openRequest.path);
+    }
+    // Only a new request opens a folder, not a change in how it is opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openRequest]);
 
-  function toggleSidebar() {
-    setSidebarOpen(!sidebarOpen);
-    rememberSidebarPreference(!sidebarOpen);
-  }
+  useEffect(() => {
+    navigation.register("local", {
+      back: directory.goBack,
+      forward: directory.goForward,
+    });
+  });
 
   const actions = useMemo<PaneActions | null>(() => {
     if (folder === undefined) {
@@ -98,25 +91,14 @@ export function LocalPane({
       latencyMs={null}
       actions={actions}
       dropHighlight={dropHighlight}
+      confirmDelete={confirmDelete}
       onOpen={directory.open}
       onRefresh={directory.refresh}
-      onBack={directory.goBack}
       onUp={directory.goUp}
       onTransfer={onUpload}
       onFolderChange={onFolderChange}
       onDragStart={onDragStart}
       consumeDragClick={consumeDragClick}
-      sidebar={{
-        open: sidebarOpen,
-        onToggle: toggleSidebar,
-        content: (
-          <PlacesSidebar
-            places={places}
-            currentPath={folder ?? null}
-            onOpen={directory.open}
-          />
-        ),
-      }}
     />
   );
 }

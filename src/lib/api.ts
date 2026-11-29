@@ -138,6 +138,7 @@ export interface Place {
   name: string;
   path: string;
   kind: PlaceKind;
+  freeBytes: number | null;
 }
 
 export type ExistingFilePolicy = "ask" | "overwrite" | "skip" | "keepBoth";

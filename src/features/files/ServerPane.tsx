@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, type PointerEvent } from "react";
 import { api } from "../../lib/api";
 import type { FileEntry } from "../../lib/fileEntry";
 import { fromRemote } from "../../lib/locations";
@@ -8,6 +8,7 @@ import { FilePane, type DragStart } from "./FilePane";
 import type { PaneActions } from "./useEntryActions";
 import styles from "./ServerPane.module.css";
 import { useDirectory } from "./useDirectory";
+import type { PaneNavigationApi } from "./usePaneNavigation";
 
 interface ServerPaneProps {
   session: OpenSession;
@@ -17,6 +18,8 @@ interface ServerPaneProps {
   onDownload: (sessionId: string, entries: readonly FileEntry[]) => void;
   onFolderChange: (sessionId: string, path: string) => void;
   dropHighlight: boolean;
+  confirmDelete: boolean;
+  navigation: PaneNavigationApi;
   onDragStart: (event: PointerEvent, drag: DragStart) => void;
   consumeDragClick: () => boolean;
 }
@@ -30,6 +33,8 @@ export function ServerPane({
   onDownload,
   onFolderChange,
   dropHighlight,
+  confirmDelete,
+  navigation,
   onDragStart,
   consumeDragClick,
 }: ServerPaneProps) {
@@ -47,6 +52,21 @@ export function ServerPane({
   const directory = useDirectory(load, initial, initial.path, refreshSignal);
 
   const folder = directory.state.location?.path;
+
+  useEffect(() => {
+    navigation.register(sessionId, {
+      back: directory.goBack,
+      forward: directory.goForward,
+    });
+  });
+  useEffect(
+    () => () => {
+      navigation.forget(sessionId);
+    },
+    // Forgetting only matters when the pane goes away.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sessionId],
+  );
   const actions = useMemo<PaneActions | null>(() => {
     if (folder === undefined || session.closedReason !== null) {
       return null;
@@ -88,11 +108,11 @@ export function ServerPane({
         latencyMs={session.latencyMs}
         actions={actions}
         dropHighlight={dropHighlight}
+        confirmDelete={confirmDelete}
         onDragStart={onDragStart}
         consumeDragClick={consumeDragClick}
         onOpen={directory.open}
         onRefresh={directory.refresh}
-        onBack={directory.goBack}
         onUp={directory.goUp}
         onTransfer={(entries) => {
           onDownload(sessionId, entries);

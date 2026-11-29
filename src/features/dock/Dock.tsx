@@ -18,7 +18,7 @@ const MIN_HEIGHT = 120;
 const MAX_HEIGHT = 520;
 const KEYBOARD_STEP = 16;
 
-type DockTab = "console" | "transfers";
+export type DockTab = "console" | "transfers";
 
 export interface ConsoleView {
   lines: readonly ConsoleLine[];
@@ -29,21 +29,39 @@ export interface ConsoleView {
   onClear: () => void;
 }
 
+export interface TabRequest {
+  tab: DockTab;
+  id: number;
+}
+
 interface DockProps {
   transfers: TransfersApi;
   console: ConsoleView;
+  /** Opens a tab from outside, such as the transfers button in the sidebar. */
+  tabRequest: TabRequest | null;
 }
 
 function clampHeight(height: number): number {
   return Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, height));
 }
 
-export function Dock({ transfers, console: consoleView }: DockProps) {
+export function Dock({
+  transfers,
+  console: consoleView,
+  tabRequest,
+}: DockProps) {
   const [tab, setTab] = useState<DockTab>("console");
   const [height, setHeight] = useState(DEFAULT_HEIGHT);
   const [collapsed, setCollapsed] = useState(false);
   const [resizing, setResizing] = useState(false);
   const drag = useRef<{ startY: number; startHeight: number } | null>(null);
+
+  const [handledRequest, setHandledRequest] = useState<number | null>(null);
+  if (tabRequest && tabRequest.id !== handledRequest) {
+    setHandledRequest(tabRequest.id);
+    setTab(tabRequest.tab);
+    setCollapsed(false);
+  }
 
   const running = transfers.transfers.filter(
     (transfer) => transfer.status === "active",
@@ -113,7 +131,7 @@ export function Dock({ transfers, console: consoleView }: DockProps) {
             }}
           >
             <Icon name="terminal" size={14} />
-            FTP console
+            Console
           </button>
           <button
             type="button"

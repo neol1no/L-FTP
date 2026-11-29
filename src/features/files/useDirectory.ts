@@ -81,6 +81,7 @@ export function useDirectory(
     };
   }, [refreshSignal, run]);
   const previous = state.history.at(-1);
+  const next = state.forward.at(-1);
   const parent = state.location?.parent ?? null;
 
   return {
@@ -96,6 +97,12 @@ export function useDirectory(
         ? null
         : () => {
             void run(previous, "back");
+          },
+    goForward:
+      next === undefined
+        ? null
+        : () => {
+            void run(next, "forward");
           },
     goUp:
       parent === null
