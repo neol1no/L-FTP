@@ -3,6 +3,7 @@
 use std::io::SeekFrom;
 use std::path::Path;
 
+use suppaftp::FtpError;
 use tokio::fs::{File, OpenOptions};
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 use tokio::sync::watch;
@@ -122,14 +123,13 @@ impl FtpSession {
 
     /// Sends `REST` unless the transfer starts at the beginning. Servers
     /// without it answer 500, and there is nothing to restart at 0.
-    async fn restart_at(&mut self, offset: u64) -> Result<(), AppError> {
+    async fn restart_at(&mut self, offset: u64) -> Result<(), FtpError> {
         if offset == 0 {
             return Ok(());
         }
         self.stream
             .resume_transfer(usize::try_from(offset).unwrap_or(0))
             .await
-            .map_err(map_ftp_error)
     }
 
     /// Downloads `remote` into `part`, continuing at `resume_from` when the
@@ -145,8 +145,11 @@ impl FtpSession {
         let remote = argument(remote)?;
         let mut offset = resume_from;
         let mut stream = loop {
-            self.restart_at(offset).await?;
-            match self.stream.retr_as_stream(remote).await {
+            let started = match self.restart_at(offset).await {
+                Ok(()) => self.stream.retr_as_stream(remote).await,
+                Err(error) => Err(error),
+            };
+            match started {
                 Ok(stream) => break stream,
                 Err(error) if offset > 0 && is_unsupported(&error) => offset = 0,
                 Err(error) => return Err(map_ftp_error(error)),
@@ -219,8 +222,11 @@ impl FtpSession {
         let mut offset = if resume_from <= total { resume_from } else { 0 };
 
         let mut stream = loop {
-            self.restart_at(offset).await?;
-            match self.stream.put_with_stream(remote).await {
+            let started = match self.restart_at(offset).await {
+                Ok(()) => self.stream.put_with_stream(remote).await,
+                Err(error) => Err(error),
+            };
+            match started {
                 Ok(stream) => break stream,
                 Err(error) if offset > 0 && is_unsupported(&error) => offset = 0,
                 Err(error) => return Err(map_ftp_error(error)),
