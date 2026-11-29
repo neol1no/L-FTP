@@ -1,0 +1,33 @@
+# Changelog
+
+## 0.0.2
+
+### New look
+
+- The whole interface is redesigned: a sidebar with your folders and drives, server tabs in the title bar, a rounded console card with Console and Transfers tabs below the file panes, and frosted menus and dialogs.
+- Press Ctrl K to open the connect palette. It lists your saved servers, and typing a host offers to connect to it right away. Quick connect opens a server without saving it.
+- Drives show how much free space they have.
+- The right-click menu has icons and shows the keyboard shortcuts: Ctrl U upload, Ctrl Shift C copy path, Ctrl Shift N new folder, F5 refresh.
+- Back and forward in the title bar move through the folders of the pane you used last.
+- The status bar of each pane shows how many items are selected and offers an Upload or Download button.
+
+### Settings and themes
+
+- Settings is now a full page with General, Appearance, Keybindings, Terminal, Notifications, Saved servers, Certificates, Updates and About.
+- Pick System, Light or Dark mode and one of six themes, or create, import, duplicate and delete your own.
+- Choose the default encryption for new servers, how many files transfer at once, what happens when a file already exists, and whether interrupted transfers resume.
+- Turn on automatic reconnecting, set the keep-alive interval, set the terminal font size, and choose whether to be asked before deleting or before using plain FTP.
+- Trusted certificates are listed under Certificates, and you can forget any of them.
+- A short message appears when a transfer finishes or fails.
+
+### Dragging and dropping
+
+- While you drag files, the folder under the pointer is highlighted and the destination is named.
+- Drop files from the server onto an Explorer window or the Desktop to download them there.
+
+### Fixes
+
+- Downloads and uploads work on servers that do not support `EPSV`. They switch to `PASV` instead of failing with "500 Unknown command".
+- Resuming a transfer works on servers that do not support `REST`. The transfer starts over instead of failing.
+- Downloading no longer fails on servers that reject a restart at the beginning of a file.
+- Settings from 0.0.1 are kept, but the old theme choice is reset to the default theme.
