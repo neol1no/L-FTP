@@ -65,6 +65,7 @@ Server data is untrusted.
 - Good: `feat(transfers): resume downloads with REST`
 - Bad: `Update files`
 - Pull request descriptions are plain and short: what changed, why, and how you checked it. Link the issue.
+- Checks for a pull request do not start on their own. A maintainer reads the changes first and then comments `/ci` to run them.
 
 ## Writing
 
