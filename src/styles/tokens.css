@@ -23,6 +23,10 @@
   --color-row-selected: #1a1630;
   --color-row-selected-meta: #e2ddf7;
   --color-backdrop: rgb(0 0 0 / 60%);
+  --color-backdrop-soft: rgb(0 0 0 / 35%);
+  --color-glass: color-mix(in srgb, var(--color-panel) 68%, transparent);
+  --color-glass-border: color-mix(in srgb, var(--color-text) 12%, transparent);
+  --glass-blur: 28px;
 
   --color-success: #86e3bb;
   --color-success-background: #14281f;
@@ -86,6 +90,7 @@
   --color-on-accent: #ffffff;
   --color-row-selected-meta: #3a3070;
   --color-backdrop: rgb(20 18 36 / 40%);
+  --color-backdrop-soft: rgb(20 18 36 / 18%);
 
   --color-success: #0d7a52;
   --color-success-background: #d8f2e6;

@@ -77,7 +77,7 @@ export function PathBar({ icon, place, path, onNavigate }: PathBarProps) {
         <nav className={styles.crumbs} aria-label="Folder path">
           {crumbs.map((crumb, index) => (
             <span key={crumb.path} className={styles.step}>
-              {index > 0 ? <span className={styles.separator}>›</span> : null}
+              {index > 0 ? <span className={styles.separator}>/</span> : null}
               <button
                 type="button"
                 className={styles.crumb}

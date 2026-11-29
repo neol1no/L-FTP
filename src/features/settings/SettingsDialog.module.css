@@ -22,7 +22,9 @@
 }
 
 .dialog::backdrop {
-  background: var(--color-backdrop);
+  background: var(--color-backdrop-soft);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
 }
 
 @starting-style {
