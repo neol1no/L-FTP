@@ -1,9 +1,7 @@
-mod common;
-
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use common::{ServerOptions, TestServer};
+use crate::common::{ServerOptions, TestServer};
 use ftp_client_lib::console::{execute, ConsoleContext, ConsoleOutput};
 use ftp_client_lib::ftp::session::{ConnectParams, FtpSession};
 use ftp_client_lib::servers::model::Encryption;

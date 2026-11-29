@@ -1,11 +1,9 @@
 //! Servers that answer "500 Unknown command" to SIZE must still work.
 
-mod common;
-
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use common::{ServerOptions, TestServer};
+use crate::common::{ServerOptions, TestServer};
 use ftp_client_lib::ftp::session::FtpSession;
 use ftp_client_lib::servers::model::Encryption;
 use ftp_client_lib::transfers::engine::TransferEngine;

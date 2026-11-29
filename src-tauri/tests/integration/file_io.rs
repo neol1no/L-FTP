@@ -1,9 +1,7 @@
-mod common;
-
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use common::{ServerOptions, TestServer};
+use crate::common::{ServerOptions, TestServer};
 use ftp_client_lib::ftp::file_io::{Finished, Signal};
 use ftp_client_lib::ftp::session::FtpSession;
 use ftp_client_lib::servers::model::Encryption;

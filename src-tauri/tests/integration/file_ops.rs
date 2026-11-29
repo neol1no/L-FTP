@@ -1,6 +1,4 @@
-mod common;
-
-use common::{ServerOptions, TestServer};
+use crate::common::{ServerOptions, TestServer};
 use ftp_client_lib::file_ops::{create_remote_folder, delete_remote, rename_remote};
 use ftp_client_lib::ftp::session::FtpSession;
 use ftp_client_lib::servers::model::Encryption;

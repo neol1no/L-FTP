@@ -1,10 +1,8 @@
-mod common;
-
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use common::{ServerOptions, TestServer};
+use crate::common::{ServerOptions, TestServer};
 use ftp_client_lib::servers::model::Encryption;
 use ftp_client_lib::transfers::engine::TransferEngine;
 use ftp_client_lib::transfers::model::{

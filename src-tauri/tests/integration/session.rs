@@ -1,6 +1,4 @@
-mod common;
-
-use common::{ServerOptions, TestServer};
+use crate::common::{ServerOptions, TestServer};
 use ftp_client_lib::error::AppError;
 use ftp_client_lib::ftp::session::FtpSession;
 use ftp_client_lib::servers::model::Encryption;
