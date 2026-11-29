@@ -16,5 +16,6 @@ pub fn save_settings(state: State<'_, AppState>, settings: Settings) -> Result<S
     state
         .engine
         .set_concurrency(usize::from(settings.concurrent_transfers));
+    state.engine.set_resume(settings.resume_transfers);
     Ok(settings)
 }

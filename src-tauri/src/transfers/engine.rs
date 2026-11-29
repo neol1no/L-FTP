@@ -2,7 +2,7 @@
 //! pausing or cancelling one never disturbs the browsing session or the
 //! other transfers.
 
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -42,6 +42,7 @@ struct Inner {
     sink: Arc<dyn EventSink>,
     state: Mutex<State>,
     concurrency: AtomicUsize,
+    resume: AtomicBool,
 }
 
 #[derive(Clone)]
@@ -74,6 +75,7 @@ impl TransferEngine {
                 sink,
                 state: Mutex::new(State::default()),
                 concurrency: AtomicUsize::new(concurrency.max(1)),
+                resume: AtomicBool::new(true),
             }),
         }
     }
@@ -83,6 +85,11 @@ impl TransferEngine {
             .concurrency
             .store(limit.max(1), Ordering::Relaxed);
         pump(&self.inner);
+    }
+
+    /// When off, a transfer that was stopped starts again from the beginning.
+    pub fn set_resume(&self, resume: bool) {
+        self.inner.resume.store(resume, Ordering::Relaxed);
     }
 
     pub fn concurrency(&self) -> usize {
@@ -379,7 +386,7 @@ async fn run(inner: Arc<Inner>, mut transfer: Started) {
         &transfer.job,
         &mut transfer.signal,
         &transfer.bytes_done,
-        transfer.resumable,
+        transfer.resumable && inner.resume.load(Ordering::Relaxed),
     )
     .await;
     let mut retry_after = None;

@@ -9,31 +9,66 @@ use crate::servers::json_file;
 
 pub const MIN_CONCURRENT_TRANSFERS: u8 = 1;
 pub const MAX_CONCURRENT_TRANSFERS: u8 = 6;
+pub const MIN_KEEP_ALIVE_SECONDS: u16 = 15;
+pub const MAX_KEEP_ALIVE_SECONDS: u16 = 600;
+pub const MIN_TERMINAL_FONT_SIZE: u8 = 10;
+pub const MAX_TERMINAL_FONT_SIZE: u8 = 24;
+pub const MAX_CUSTOM_THEMES: usize = 24;
+const MAX_THEME_NAME_CHARS: usize = 30;
+const MAX_THEME_ID_CHARS: usize = 40;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Theme {
+pub enum Mode {
     System,
-    Dark,
     Light,
-    Midnight,
+    Dark,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Accent {
-    Violet,
-    Blue,
-    Green,
-    Orange,
+pub enum DefaultEncryption {
+    Ftps,
+    Plain,
+}
+
+/// What to do when a transfer would replace a file that is already there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ExistingFile {
+    Ask,
+    Overwrite,
+    Skip,
+    KeepBoth,
+}
+
+/// A theme the user made or imported. Only the accent is stored; the surfaces
+/// are derived from it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CustomTheme {
+    pub id: String,
+    pub name: String,
+    /// A color written as `#rrggbb`.
+    pub accent: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
-    pub theme: Theme,
-    pub accent: Accent,
+    pub mode: Mode,
+    /// The id of a built-in theme or of one in `custom_themes`.
+    pub theme: String,
+    pub custom_themes: Vec<CustomTheme>,
+    pub default_encryption: DefaultEncryption,
+    pub reconnect_automatically: bool,
+    pub keep_alive_seconds: u16,
     pub concurrent_transfers: u8,
+    pub existing_file: ExistingFile,
+    pub resume_transfers: bool,
+    pub confirm_delete: bool,
+    pub confirm_unencrypted: bool,
+    pub notify_transfers: bool,
+    pub terminal_font_size: u8,
     /// Ask GitHub for a newer release when the app starts.
     pub check_for_updates: bool,
     /// Download and install a newer release without asking first.
@@ -43,12 +78,57 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            theme: Theme::Dark,
-            accent: Accent::Violet,
+            mode: Mode::Dark,
+            theme: "lftp".into(),
+            custom_themes: Vec::new(),
+            default_encryption: DefaultEncryption::Ftps,
+            reconnect_automatically: true,
+            keep_alive_seconds: 60,
             concurrent_transfers: 2,
+            existing_file: ExistingFile::Ask,
+            resume_transfers: true,
+            confirm_delete: true,
+            confirm_unencrypted: true,
+            notify_transfers: true,
+            terminal_font_size: 13,
             check_for_updates: true,
             install_updates_automatically: false,
         }
+    }
+}
+
+fn is_hex_color(text: &str) -> bool {
+    text.len() == 7 && text.starts_with('#') && text[1..].chars().all(|c| c.is_ascii_hexdigit())
+}
+
+fn is_theme_id(text: &str) -> bool {
+    !text.is_empty()
+        && text.len() <= MAX_THEME_ID_CHARS
+        && text
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+fn invalid(message: &str) -> AppError {
+    AppError::InvalidInput(message.into())
+}
+
+impl CustomTheme {
+    fn validate(&self) -> Result<(), AppError> {
+        let name = self.name.trim();
+        if name.is_empty()
+            || name.chars().count() > MAX_THEME_NAME_CHARS
+            || name.chars().any(char::is_control)
+        {
+            return Err(invalid("Give the theme a name of up to 30 characters."));
+        }
+        if !is_theme_id(&self.id) {
+            return Err(invalid("The theme id is not valid."));
+        }
+        if !is_hex_color(&self.accent) {
+            return Err(invalid("Write the accent color as #rrggbb."));
+        }
+        Ok(())
     }
 }
 
@@ -60,6 +140,25 @@ impl Settings {
             return Err(AppError::InvalidInput(format!(
                 "Run between {MIN_CONCURRENT_TRANSFERS} and {MAX_CONCURRENT_TRANSFERS} transfers at a time."
             )));
+        }
+        if !(MIN_KEEP_ALIVE_SECONDS..=MAX_KEEP_ALIVE_SECONDS).contains(&self.keep_alive_seconds) {
+            return Err(AppError::InvalidInput(format!(
+                "Keep connections alive every {MIN_KEEP_ALIVE_SECONDS} to {MAX_KEEP_ALIVE_SECONDS} seconds."
+            )));
+        }
+        if !(MIN_TERMINAL_FONT_SIZE..=MAX_TERMINAL_FONT_SIZE).contains(&self.terminal_font_size) {
+            return Err(AppError::InvalidInput(format!(
+                "Use a terminal font size from {MIN_TERMINAL_FONT_SIZE} to {MAX_TERMINAL_FONT_SIZE}."
+            )));
+        }
+        if !is_theme_id(&self.theme) {
+            return Err(invalid("The theme id is not valid."));
+        }
+        if self.custom_themes.len() > MAX_CUSTOM_THEMES {
+            return Err(invalid("There are too many custom themes."));
+        }
+        for theme in &self.custom_themes {
+            theme.validate()?;
         }
         Ok(())
     }
@@ -96,6 +195,14 @@ mod tests {
         (directory, store)
     }
 
+    fn custom(id: &str, name: &str, accent: &str) -> CustomTheme {
+        CustomTheme {
+            id: id.into(),
+            name: name.into(),
+            accent: accent.into(),
+        }
+    }
+
     #[test]
     fn a_fresh_install_gets_the_defaults() {
         let (_directory, store) = store();
@@ -109,47 +216,92 @@ mod tests {
     fn saved_settings_come_back() {
         let (_directory, store) = store();
         let chosen = Settings {
-            theme: Theme::Light,
-            accent: Accent::Green,
+            mode: Mode::Light,
+            theme: "moss".into(),
+            custom_themes: vec![custom("sunset", "Sunset", "#ff7a59")],
+            default_encryption: DefaultEncryption::Plain,
+            keep_alive_seconds: 120,
+            existing_file: ExistingFile::KeepBoth,
             concurrent_transfers: 4,
             check_for_updates: false,
             install_updates_automatically: true,
+            ..Settings::default()
         };
         store.save(&chosen).expect("save");
         assert_eq!(store.load().expect("load"), chosen);
     }
 
     #[test]
-    fn settings_files_from_older_versions_still_load() {
+    fn a_file_with_only_some_settings_fills_in_the_rest() {
         let (directory, store) = store();
         std::fs::write(
             directory.path().join("settings.json"),
-            r#"{"theme":"midnight"}"#,
+            r#"{"mode":"light","theme":"tide"}"#,
         )
         .expect("write");
         let settings = store.load().expect("load");
-        assert_eq!(settings.theme, Theme::Midnight);
+        assert_eq!(settings.mode, Mode::Light);
+        assert_eq!(settings.theme, "tide");
         assert_eq!(settings.concurrent_transfers, 2);
     }
 
     #[test]
-    fn rejects_a_transfer_count_outside_the_range() {
+    fn rejects_values_outside_their_range() {
         let (_directory, store) = store();
-        for bad in [0, 7, 200] {
-            let settings = Settings {
-                concurrent_transfers: bad,
+        let bad = [
+            Settings {
+                concurrent_transfers: 0,
                 ..Settings::default()
-            };
-            assert!(store.save(&settings).is_err(), "{bad}");
+            },
+            Settings {
+                concurrent_transfers: 7,
+                ..Settings::default()
+            },
+            Settings {
+                keep_alive_seconds: 5,
+                ..Settings::default()
+            },
+            Settings {
+                terminal_font_size: 40,
+                ..Settings::default()
+            },
+        ];
+        for settings in bad {
+            assert!(store.save(&settings).is_err(), "{settings:?}");
         }
         assert_eq!(store.load().expect("load"), Settings::default());
     }
 
     #[test]
+    fn rejects_malformed_themes() {
+        let (_directory, store) = store();
+        for theme in [
+            custom("ok", "", "#ffffff"),
+            custom("ok", "Name", "red"),
+            custom("ok", "Name", "#fff"),
+            custom("Not Valid", "Name", "#ffffff"),
+            custom("ok", "Bad\nname", "#ffffff"),
+        ] {
+            let settings = Settings {
+                custom_themes: vec![theme],
+                ..Settings::default()
+            };
+            assert!(store.save(&settings).is_err());
+        }
+        let bad_id = Settings {
+            theme: "../escape".into(),
+            ..Settings::default()
+        };
+        assert!(store.save(&bad_id).is_err());
+    }
+
+    #[test]
     fn serializes_for_the_window_in_camel_case() {
         let json = serde_json::to_value(Settings::default()).expect("json");
-        assert_eq!(json["theme"], "dark");
-        assert_eq!(json["concurrentTransfers"], 2);
+        assert_eq!(json["mode"], "dark");
+        assert_eq!(json["theme"], "lftp");
+        assert_eq!(json["existingFile"], "ask");
+        assert_eq!(json["keepAliveSeconds"], 60);
         assert_eq!(json["installUpdatesAutomatically"], false);
     }
 }

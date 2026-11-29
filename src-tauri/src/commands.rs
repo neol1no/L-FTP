@@ -13,7 +13,8 @@ use crate::servers::keychain;
 use crate::servers::model::{Encryption, ServerConfig, ServerInput};
 use crate::state::{AppState, SessionHandle};
 
-const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(30);
+/// Used when the saved settings cannot be read.
+const DEFAULT_KEEP_ALIVE: Duration = Duration::from_secs(60);
 const OPERATION_TIMEOUT: Duration = Duration::from_secs(60);
 const SHA256_FINGERPRINT_LENGTH: usize = 95;
 
@@ -162,7 +163,13 @@ pub async fn connect(
 
     let handle = Arc::new(SessionHandle::new(session, params));
     let session_id = state.add_session(Arc::clone(&handle));
-    handle.set_keepalive(spawn_keepalive(app, session_id.clone()));
+    let interval = state
+        .settings
+        .load()
+        .map_or(DEFAULT_KEEP_ALIVE, |settings| {
+            Duration::from_secs(u64::from(settings.keep_alive_seconds))
+        });
+    handle.set_keepalive(spawn_keepalive(app, session_id.clone(), interval));
 
     Ok(ConnectedSession {
         session_id,
@@ -173,9 +180,13 @@ pub async fn connect(
     })
 }
 
-fn spawn_keepalive(app: AppHandle, session_id: String) -> tauri::async_runtime::JoinHandle<()> {
+fn spawn_keepalive(
+    app: AppHandle,
+    session_id: String,
+    period: Duration,
+) -> tauri::async_runtime::JoinHandle<()> {
     tauri::async_runtime::spawn(async move {
-        let mut ticker = interval(KEEPALIVE_INTERVAL);
+        let mut ticker = interval(period);
         ticker.tick().await;
         loop {
             ticker.tick().await;

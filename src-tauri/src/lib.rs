@@ -43,6 +43,7 @@ pub fn run() {
                 state
                     .engine
                     .set_concurrency(usize::from(settings.concurrent_transfers));
+                state.engine.set_resume(settings.resume_transfers);
             }
             app.manage(state);
             Ok(())
