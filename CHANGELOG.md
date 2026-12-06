@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Limit the transfer speed and choose how often a transfer retries after a lost connection.
+- Unfinished transfers are saved when the app closes. When you connect to the server again you can resume or discard them.
+- Hide dot files with the eye button or in Settings, and filter names with wildcards such as `*.log`.
+- Search subfolders and measure the size of a folder, on this computer and on servers.
+- Change permissions on a server from the right-click menu.
+- Edit a server file in your default program. It is uploaded again each time you save.
+- Bookmark folders and open them from the sidebar. Put servers into groups.
+- Import your servers from FileZilla in Settings. Passwords are not copied.
+- Compare the two panes. Files that exist only on one side, or differ in size, get a tag.
+- The console log shows times and can be copied.
+
 ## 0.0.2
 
 ### New look

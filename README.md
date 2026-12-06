@@ -48,6 +48,11 @@ An open-source FTP and FTPS desktop client with a two-pane file view, a transfer
 - Saved servers pinned as tabs with a connect button each, and a command palette (Ctrl K) to connect, add or edit servers.
 - Light, dark or system mode, six built-in themes, and your own themes made or imported from a name and an accent color.
 - Settings for encryption defaults, reconnecting, keep-alive, parallel transfers, what to do when a file exists, confirmations and the terminal font size.
+- Transfers can be limited to a total speed and retried by themselves after a lost connection. Unfinished transfers are kept when the app closes and can be resumed the next time you connect to that server.
+- Wildcard filters such as `*.log`, a hidden files toggle, a search through subfolders, folder sizes, and a compare mode that marks files missing or different on the other side.
+- Permissions with `SITE CHMOD`, and editing a server file in the program your system opens it with, uploading it again after each save.
+- Bookmarks for folders here and on servers, server groups in the connect list, and an import of FileZilla sites without their passwords.
+- A console log with times that can be copied.
 - Update checks against signed releases on GitHub. Turn them off, or choose to install without asking, in Settings.
 
 ## Built with
