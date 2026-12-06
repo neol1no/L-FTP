@@ -19,6 +19,7 @@ interface SettingsDialogProps {
   initialPage: PageId;
   updateControls: ReactNode;
   servers: readonly SavedServer[];
+  onImported: () => void;
   onNewServer: () => void;
   onEditServer: (server: SavedServer) => void;
   onDeleteServer: (server: SavedServer) => void;
@@ -76,6 +77,7 @@ export function SettingsDialog({
   initialPage,
   updateControls,
   servers,
+  onImported,
   onNewServer,
   onEditServer,
   onDeleteServer,
@@ -189,6 +191,7 @@ export function SettingsDialog({
             {page === "servers" ? (
               <SavedServersPage
                 servers={servers}
+                onImported={onImported}
                 onNew={onNewServer}
                 onEdit={onEditServer}
                 onDelete={onDeleteServer}

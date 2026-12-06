@@ -121,6 +121,11 @@ export interface ConsoleLine {
   at?: number;
 }
 
+export interface ImportSummary {
+  imported: number;
+  skipped: string[];
+}
+
 export interface SavedTransfer {
   serverId: string;
   direction: "upload" | "download";
@@ -375,6 +380,9 @@ export const api = {
     call<string>("remote_create_folder", { sessionId, parent, name }),
   remoteRename: (sessionId: string, path: string, newName: string) =>
     call<string>("remote_rename", { sessionId, path, newName }),
+  filezillaSitesPath: () => call<string | null>("filezilla_sites_path"),
+  importFilezillaSites: (path: string) =>
+    call<ImportSummary>("import_filezilla_sites", { path }),
   listSavedTransfers: (serverId: string) =>
     call<SavedTransfer[]>("list_saved_transfers", { serverId }),
   resumeSavedTransfers: (sessionId: string) =>

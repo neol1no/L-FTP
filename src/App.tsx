@@ -638,6 +638,9 @@ export function App() {
             initialPage={settingsPage}
             updateControls={<UpdateControls updates={updates} />}
             servers={connections.servers}
+            onImported={() => {
+              void connections.reloadServers();
+            }}
             onNewServer={() => {
               connecting.openForm(null);
             }}

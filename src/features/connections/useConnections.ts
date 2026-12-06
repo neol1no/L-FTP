@@ -86,6 +86,10 @@ export function useConnections() {
     };
   }, []);
 
+  const reloadServers = useCallback(async () => {
+    setServers(await api.listServers());
+  }, []);
+
   const connect = useCallback(
     async (server: SavedServer, password: string | null, silent = false) => {
       setConnecting(true);
@@ -183,6 +187,7 @@ export function useConnections() {
 
   return {
     servers,
+    reloadServers,
     loadError,
     sessions,
     activeSession,

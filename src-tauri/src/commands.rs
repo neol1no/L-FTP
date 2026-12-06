@@ -296,3 +296,18 @@ pub async fn list_places(app: AppHandle) -> Result<Vec<Place>, AppError> {
         .await
         .map_err(|error| AppError::Storage(error.to_string()))
 }
+
+/// Where FileZilla keeps its site list on this computer, if it is there.
+#[tauri::command]
+pub fn filezilla_sites_path() -> Option<String> {
+    crate::servers::import::filezilla_default_path().map(|path| path.display().to_string())
+}
+
+/// Adds the sites from a FileZilla `sitemanager.xml`. Passwords are not read.
+#[tauri::command]
+pub async fn import_filezilla_sites(
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<crate::servers::import::ImportSummary, AppError> {
+    crate::servers::import::import_filezilla(std::path::Path::new(&path), &state.servers)
+}

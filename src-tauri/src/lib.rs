@@ -57,6 +57,8 @@ pub fn run() {
             commands::list_servers,
             commands::save_server,
             commands::delete_server,
+            commands::filezilla_sites_path,
+            commands::import_filezilla_sites,
             commands::trust_certificate,
             commands::connect,
             commands::disconnect,
