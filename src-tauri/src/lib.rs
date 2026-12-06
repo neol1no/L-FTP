@@ -2,6 +2,7 @@ mod commands;
 pub mod console;
 mod console_commands;
 pub mod drop_target;
+pub mod edit;
 pub mod entry;
 pub mod error;
 mod file_commands;
@@ -40,6 +41,7 @@ pub fn run() {
             let engine = TransferEngine::new(events, DEFAULT_CONCURRENT_TRANSFERS);
             let state = state::AppState::new(config_folder, engine);
             state.queue.load();
+            edit::clear_edit_folder();
             // A damaged settings file must not stop the app from opening.
             if let Ok(settings) = state.settings.load() {
                 state.engine.apply_settings(&settings);
@@ -80,6 +82,7 @@ pub fn run() {
             file_commands::remote_rename,
             file_commands::remote_delete,
             file_commands::remote_chmod,
+            file_commands::remote_edit,
             file_commands::local_search,
             file_commands::local_folder_size,
             file_commands::remote_search,

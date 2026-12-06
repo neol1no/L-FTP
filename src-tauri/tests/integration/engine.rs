@@ -325,3 +325,35 @@ async fn unfinished_lists_what_has_not_completed() {
     assert_eq!(saved[0].remote_path, "/missing.bin");
     assert_eq!(saved[0].server_id, "test-server");
 }
+
+#[tokio::test]
+async fn a_saved_edit_is_uploaded_once() {
+    let server = TestServer::start(ServerOptions::default());
+    server.write_file("page.txt", b"old");
+    let work = tempfile::tempdir().expect("tempdir");
+    let local = work.path().join("page.txt");
+    std::fs::write(&local, b"old").expect("write");
+    let (engine, _sink) = engine(1);
+    let job = download_job(&server, "/page.txt", &local, 3);
+    let job = Job {
+        direction: Direction::Upload,
+        ..job
+    };
+    let watcher = tokio::spawn(ftp_client_lib::edit::upload_when_saved(
+        engine.clone(),
+        job,
+        Duration::from_millis(50),
+        Duration::from_secs(5),
+    ));
+
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    std::fs::write(&local, b"new text").expect("edit");
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while std::fs::read(server.root.path().join("page.txt")).expect("read") != b"new text" {
+        assert!(Instant::now() < deadline, "the edit was not uploaded");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    watcher.abort();
+
+    assert_eq!(engine.snapshot().len(), 1);
+}

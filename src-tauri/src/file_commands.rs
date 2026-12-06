@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use tauri::State;
 
+use crate::edit;
 use crate::error::AppError;
 use crate::file_ops::{self, LocalItem};
 use crate::ftp::session::FtpSession;
@@ -143,4 +144,28 @@ pub async fn remote_folder_size(
     let result = search::size_remote(&mut session, &path).await;
     session.disconnect().await;
     result
+}
+
+/// Downloads a server file, opens it, and uploads it again each time it is saved.
+#[tauri::command]
+pub async fn remote_edit(
+    state: State<'_, AppState>,
+    session_id: String,
+    path: String,
+) -> Result<(), AppError> {
+    let params = state.session(&session_id)?.params.clone();
+    let local = edit::fetch(&params, &path).await?;
+    let size = tokio::fs::metadata(&local)
+        .await
+        .map(|metadata| metadata.len())
+        .unwrap_or(0);
+    edit::open(&local)?;
+    let job = edit::upload_job(session_id, params, local, path, size);
+    tokio::spawn(edit::upload_when_saved(
+        state.engine.clone(),
+        job,
+        edit::POLL_INTERVAL,
+        edit::WATCH_FOR,
+    ));
+    Ok(())
 }

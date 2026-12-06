@@ -16,6 +16,8 @@ export interface PaneActions {
   /** Looks for names below the folder the pane shows. */
   search: (pattern: string) => Promise<SearchResult>;
   folderSize: (entry: FileEntry) => Promise<FolderSize>;
+  /** Opens a server file in the system editor and uploads it after each save. */
+  edit?: (entry: FileEntry) => Promise<void>;
   /** Only servers can do this, and only some of them. */
   changePermissions?: (
     entries: readonly FileEntry[],
@@ -202,6 +204,11 @@ export function useEntryActions(
     },
     rename: (entry: FileEntry) => {
       open({ kind: "rename", entry });
+    },
+    edit: (entry: FileEntry) => {
+      void run(async (a) => {
+        await a.edit?.(entry);
+      });
     },
     search: () => {
       open({ kind: "search" });

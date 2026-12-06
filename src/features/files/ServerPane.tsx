@@ -98,6 +98,9 @@ export function ServerPane({
       search: (pattern) => api.remoteSearch(sessionId, folder, pattern),
       folderSize: (entry) =>
         api.remoteFolderSize(sessionId, joinPath(folder, entry.name)),
+      edit: async (entry) => {
+        await api.remoteEdit(sessionId, joinPath(folder, entry.name));
+      },
       changePermissions: async (entries, mode) => {
         await api.remoteChmod(
           sessionId,

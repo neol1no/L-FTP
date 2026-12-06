@@ -437,6 +437,21 @@ export function FilePane({
         disabled: !location,
         onSelect: copyPath,
       },
+      ...(actions?.edit
+        ? [
+            {
+              kind: "item" as const,
+              label: "Edit",
+              icon: "pencil" as const,
+              disabled: !single || single.isDirectory,
+              onSelect: () => {
+                if (single) {
+                  entryActions.edit(single);
+                }
+              },
+            },
+          ]
+        : []),
       {
         kind: "item",
         label: "Folder size",

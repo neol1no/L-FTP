@@ -389,6 +389,8 @@ export const api = {
     call<SearchResult>("remote_search", { sessionId, root, pattern }),
   remoteFolderSize: (sessionId: string, path: string) =>
     call<FolderSize>("remote_folder_size", { sessionId, path }),
+  remoteEdit: (sessionId: string, path: string) =>
+    call<undefined>("remote_edit", { sessionId, path }),
   remoteChmod: (sessionId: string, paths: string[], mode: number) =>
     call<undefined>("remote_chmod", { sessionId, paths, mode }),
   remoteDelete: (sessionId: string, folder: string, entries: EntrySpec[]) =>
