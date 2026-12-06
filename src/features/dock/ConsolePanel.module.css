@@ -113,3 +113,7 @@
   opacity: 0.35;
   cursor: default;
 }
+
+.time {
+  color: var(--color-text-faint);
+}

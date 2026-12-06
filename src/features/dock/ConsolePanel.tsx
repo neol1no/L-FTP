@@ -7,6 +7,7 @@ import {
 } from "react";
 import { Icon } from "../../components/Icon";
 import type { ConsoleLine } from "../../lib/api";
+import { lineTime } from "../../lib/consoleLog";
 import { isSensitiveCommand, stepHistory } from "../../lib/commandHistory";
 import styles from "./ConsolePanel.module.css";
 
@@ -17,6 +18,7 @@ interface ConsolePanelProps {
   /** Why the console cannot be used right now, or null when it can. */
   unavailableReason: string | null;
   onSubmit: (command: string) => void;
+  showTimes: boolean;
 }
 
 export function ConsolePanel({
@@ -25,6 +27,7 @@ export function ConsolePanel({
   history,
   unavailableReason,
   onSubmit,
+  showTimes,
 }: ConsolePanelProps) {
   const [command, setCommand] = useState("");
   const [cursor, setCursor] = useState<number | null>(null);
@@ -74,6 +77,9 @@ export function ConsolePanel({
         <div className={styles.lines}>
           {lines.map((line, index) => (
             <div key={index} className={styles.line} data-tone={line.tone}>
+              {showTimes ? (
+                <span className={styles.time}>{lineTime(line)} </span>
+              ) : null}
               {line.text}
             </div>
           ))}

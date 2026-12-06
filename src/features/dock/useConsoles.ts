@@ -43,7 +43,10 @@ export function useConsoles(sessions: readonly OpenSession[]) {
         setConsoles((current) => ({
           ...current,
           [session.sessionId]: {
-            lines: openingLines(session),
+            lines: openingLines(session).map((line) => ({
+              ...line,
+              at: Date.now(),
+            })),
             folder: session.initial.path,
             history: [],
           },
@@ -56,7 +59,20 @@ export function useConsoles(sessions: readonly OpenSession[]) {
     (sessionId: string, edit: (state: ConsoleState) => ConsoleState) => {
       setConsoles((current) => {
         const existing = current[sessionId];
-        return existing ? { ...current, [sessionId]: edit(existing) } : current;
+        if (!existing) {
+          return current;
+        }
+        const next = edit(existing);
+        const now = Date.now();
+        return {
+          ...current,
+          [sessionId]: {
+            ...next,
+            lines: next.lines.map((line) =>
+              line.at === undefined ? { ...line, at: now } : line,
+            ),
+          },
+        };
       });
     },
     [],

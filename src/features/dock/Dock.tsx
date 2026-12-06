@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton/IconButton";
 import type { ConsoleLine } from "../../lib/api";
+import { formatLog } from "../../lib/consoleLog";
 import { formatSpeed } from "../../lib/formatTransfer";
 import {
   countByFilter,
@@ -54,6 +55,7 @@ export function Dock({
   const [height, setHeight] = useState(DEFAULT_HEIGHT);
   const [collapsed, setCollapsed] = useState(false);
   const [resizing, setResizing] = useState(false);
+  const [showTimes, setShowTimes] = useState(false);
   const drag = useRef<{ startY: number; startHeight: number } | null>(null);
 
   const [handledRequest, setHandledRequest] = useState<number | null>(null);
@@ -162,13 +164,36 @@ export function Dock({
             </div>
           ) : null}
           {tab === "console" ? (
-            <button
-              type="button"
-              className={styles.action}
-              onClick={consoleView.onClear}
-            >
-              Clear
-            </button>
+            <>
+              <button
+                type="button"
+                className={styles.action}
+                aria-pressed={showTimes}
+                onClick={() => {
+                  setShowTimes(!showTimes);
+                }}
+              >
+                Times
+              </button>
+              <button
+                type="button"
+                className={styles.action}
+                onClick={() => {
+                  void navigator.clipboard.writeText(
+                    formatLog(consoleView.lines),
+                  );
+                }}
+              >
+                Copy
+              </button>
+              <button
+                type="button"
+                className={styles.action}
+                onClick={consoleView.onClear}
+              >
+                Clear
+              </button>
+            </>
           ) : (
             <>
               <span className={styles.speed}>
@@ -200,6 +225,7 @@ export function Dock({
               history={consoleView.history}
               unavailableReason={consoleView.unavailableReason}
               onSubmit={consoleView.onSubmit}
+              showTimes={showTimes}
             />
           ) : (
             <TransfersPanel transfers={transfers} />

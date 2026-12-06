@@ -115,6 +115,8 @@ export type ConsoleTone = "plain" | "success" | "dim" | "command" | "warning";
 export interface ConsoleLine {
   text: string;
   tone: ConsoleTone;
+  /** When the line was added, in milliseconds since 1970. */
+  at?: number;
 }
 
 export interface ConsoleOutput {
