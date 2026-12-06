@@ -97,6 +97,18 @@ const ICONS = {
     viewBox: 16,
     content: <path d="M2.5 9.5h11v3h-11zM2.5 9.5 4 4h8l1.5 5.5M11 11h.01" />,
   },
+  eye: {
+    viewBox: 16,
+    content: (
+      <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8ZM8 6.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z" />
+    ),
+  },
+  "eye-off": {
+    viewBox: 16,
+    content: (
+      <path d="M2 2l12 12M6.4 4a6 6 0 0 1 1.6-.5c4 0 6.5 4.5 6.5 4.5a11 11 0 0 1-1.7 2.2M4 5.2A11 11 0 0 0 1.5 8S4 12.5 8 12.5c1 0 1.9-.3 2.7-.7" />
+    ),
+  },
   "chevron-down": { viewBox: 16, content: <path d="m4 6 4 4 4-4" /> },
   "chevron-up": { viewBox: 16, content: <path d="m4 10 4-4 4 4" /> },
   warning: {

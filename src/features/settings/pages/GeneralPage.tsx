@@ -154,6 +154,21 @@ export function GeneralPage({ settings }: { settings: SettingsApi }) {
         </SettingsCard>
       </SettingsGroup>
 
+      <SettingsGroup title="Files">
+        <SettingsCard>
+          <SettingRow
+            title="Show hidden files"
+            description="List names that start with a dot. The eye button in each pane switches this too."
+          >
+            <Switch
+              label="Show hidden files"
+              checked={current.showHiddenFiles}
+              onChange={(showHiddenFiles) => void update({ showHiddenFiles })}
+            />
+          </SettingRow>
+        </SettingsCard>
+      </SettingsGroup>
+
       <SettingsGroup title="Confirmations">
         <SettingsCard>
           <SettingRow

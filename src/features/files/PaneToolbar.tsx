@@ -13,6 +13,8 @@ interface PaneToolbarProps {
   query: string;
   onQueryChange: (query: string) => void;
   onToggleSearch: () => void;
+  showHidden: boolean;
+  onToggleHidden: () => void;
 }
 
 export function PaneToolbar({
@@ -25,6 +27,8 @@ export function PaneToolbar({
   query,
   onQueryChange,
   onToggleSearch,
+  showHidden,
+  onToggleHidden,
 }: PaneToolbarProps) {
   return (
     <div className={styles.toolbar}>
@@ -61,6 +65,11 @@ export function PaneToolbar({
         icon="search"
         label={searching ? "Close filter" : "Filter by name"}
         onClick={onToggleSearch}
+      />
+      <IconButton
+        icon={showHidden ? "eye" : "eye-off"}
+        label={showHidden ? "Hide hidden files" : "Show hidden files"}
+        onClick={onToggleHidden}
       />
       <IconButton
         icon="refresh"

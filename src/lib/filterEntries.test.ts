@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FileEntry } from "./fileEntry";
-import { filterEntries } from "./filterEntries";
+import { filterEntries, withoutHidden } from "./filterEntries";
 
 const entry = (name: string): FileEntry => ({
   name,
@@ -28,5 +28,29 @@ describe("filterEntries", () => {
 
   it("returns nothing when nothing matches", () => {
     expect(filterEntries(entries, "zzz")).toEqual([]);
+  });
+
+  it("treats * and ? as a pattern for the whole name", () => {
+    expect(filterEntries(entries, "*.css").map((e) => e.name)).toEqual([
+      "style.css",
+    ]);
+    expect(filterEntries(entries, "m?in.js").map((e) => e.name)).toEqual([
+      "main.JS",
+    ]);
+    expect(filterEntries(entries, "*.c").map((e) => e.name)).toEqual([]);
+  });
+
+  it("matches a dot in a pattern only as a dot", () => {
+    const names = [entry("style.css"), entry("stylexcss")];
+    expect(filterEntries(names, "style.c*").map((e) => e.name)).toEqual([
+      "style.css",
+    ]);
+  });
+});
+
+describe("withoutHidden", () => {
+  it("drops names that start with a dot", () => {
+    const all = [entry(".git"), entry("a.txt"), entry(".env")];
+    expect(withoutHidden(all).map((e) => e.name)).toEqual(["a.txt"]);
   });
 });

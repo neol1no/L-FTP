@@ -67,6 +67,7 @@ pub struct Settings {
     pub concurrent_transfers: u8,
     pub existing_file: ExistingFile,
     pub resume_transfers: bool,
+    pub show_hidden_files: bool,
     /// Total transfer speed in kilobytes per second, 0 for no limit.
     pub speed_limit_kbps: u32,
     /// How often a transfer that lost its connection is started again by itself.
@@ -93,6 +94,7 @@ impl Default for Settings {
             concurrent_transfers: 2,
             existing_file: ExistingFile::Ask,
             resume_transfers: true,
+            show_hidden_files: true,
             speed_limit_kbps: 0,
             retry_attempts: 2,
             confirm_delete: true,

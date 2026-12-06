@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -16,7 +17,8 @@ import {
 import type { IconName } from "../../components/Icon";
 import type { DirectoryState } from "../../lib/directoryState";
 import type { FileEntry } from "../../lib/fileEntry";
-import { filterEntries } from "../../lib/filterEntries";
+import { filterEntries, withoutHidden } from "../../lib/filterEntries";
+import { ViewPreferencesContext } from "./ViewPreferences";
 import { paneKeyAction } from "../../lib/paneKeys";
 import { scrollToReveal, visibleRange } from "../../lib/virtualRows";
 import { describeTransfer, summarizePane } from "../../lib/paneSummary";
@@ -142,9 +144,14 @@ export function FilePane({
   }, [folderPath, onFolderChange]);
 
   const entries = useMemo(() => location?.entries ?? [], [location]);
+  const { showHidden, toggleHidden } = useContext(ViewPreferencesContext);
   const visible = useMemo(
-    () => filterEntries(entries, searching ? query : ""),
-    [entries, searching, query],
+    () =>
+      filterEntries(
+        showHidden ? entries : withoutHidden(entries),
+        searching ? query : "",
+      ),
+    [entries, showHidden, searching, query],
   );
   const sorted = useMemo(
     () => sortEntries(visible, sortKey, direction),
@@ -605,6 +612,8 @@ export function FilePane({
         query={query}
         onQueryChange={setQuery}
         onToggleSearch={toggleSearch}
+        showHidden={showHidden}
+        onToggleHidden={toggleHidden}
       />
       <div className={styles.content}>
         <div className={styles.main}>
