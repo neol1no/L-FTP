@@ -16,6 +16,9 @@ pub const MAX_RETRY_ATTEMPTS: u8 = 10;
 pub const MIN_TERMINAL_FONT_SIZE: u8 = 10;
 pub const MAX_TERMINAL_FONT_SIZE: u8 = 24;
 pub const MAX_CUSTOM_THEMES: usize = 24;
+pub const MAX_BOOKMARKS: usize = 100;
+const MAX_BOOKMARK_NAME_CHARS: usize = 40;
+const MAX_BOOKMARK_PATH_CHARS: usize = 1024;
 const MAX_THEME_NAME_CHARS: usize = 30;
 const MAX_THEME_ID_CHARS: usize = 40;
 
@@ -54,6 +57,35 @@ pub struct CustomTheme {
     pub accent: String,
 }
 
+/// A folder worth coming back to, on this computer or on one saved server.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Bookmark {
+    pub id: String,
+    pub name: String,
+    /// The saved server the folder is on, or None for this computer.
+    pub server_id: Option<String>,
+    pub path: String,
+}
+
+impl Bookmark {
+    fn validate(&self) -> Result<(), AppError> {
+        let name = self.name.trim();
+        if name.is_empty()
+            || name.chars().count() > MAX_BOOKMARK_NAME_CHARS
+            || [name, &self.path, &self.id]
+                .into_iter()
+                .any(|text| text.chars().any(char::is_control))
+        {
+            return Err(invalid("A bookmark needs a name of up to 40 characters."));
+        }
+        if self.path.is_empty() || self.path.chars().count() > MAX_BOOKMARK_PATH_CHARS {
+            return Err(invalid("The bookmark folder is not valid."));
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -61,6 +93,7 @@ pub struct Settings {
     /// The id of a built-in theme or of one in `custom_themes`.
     pub theme: String,
     pub custom_themes: Vec<CustomTheme>,
+    pub bookmarks: Vec<Bookmark>,
     pub default_encryption: DefaultEncryption,
     pub reconnect_automatically: bool,
     pub keep_alive_seconds: u16,
@@ -88,6 +121,7 @@ impl Default for Settings {
             mode: Mode::Dark,
             theme: "lftp".into(),
             custom_themes: Vec::new(),
+            bookmarks: Vec::new(),
             default_encryption: DefaultEncryption::Ftps,
             reconnect_automatically: true,
             keep_alive_seconds: 60,
@@ -179,6 +213,12 @@ impl Settings {
         }
         for theme in &self.custom_themes {
             theme.validate()?;
+        }
+        if self.bookmarks.len() > MAX_BOOKMARKS {
+            return Err(invalid("There are too many bookmarks."));
+        }
+        for bookmark in &self.bookmarks {
+            bookmark.validate()?;
         }
         Ok(())
     }
@@ -338,5 +378,23 @@ mod tests {
         assert!(too_fast.validate().is_err());
         assert!(too_many.validate().is_err());
         assert!(Settings::default().validate().is_ok());
+    }
+
+    #[test]
+    fn rejects_a_bookmark_without_a_name_or_with_control_characters() {
+        let bookmark = |name: &str, path: &str| Bookmark {
+            id: "b1".into(),
+            name: name.into(),
+            server_id: None,
+            path: path.into(),
+        };
+        let with = |bookmark: Bookmark| Settings {
+            bookmarks: vec![bookmark],
+            ..Settings::default()
+        };
+        assert!(with(bookmark("Work", "/work")).validate().is_ok());
+        assert!(with(bookmark("  ", "/work")).validate().is_err());
+        assert!(with(bookmark("Work", "/a\tb")).validate().is_err());
+        assert!(with(bookmark("Work", "")).validate().is_err());
     }
 }

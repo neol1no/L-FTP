@@ -85,6 +85,9 @@ export function App() {
   const [folderRequest, setFolderRequest] = useState<FolderRequest | null>(
     null,
   );
+  const [remoteRequest, setRemoteRequest] = useState<
+    (FolderRequest & { sessionId: string }) | null
+  >(null);
   const [tabRequest, setTabRequest] = useState<TabRequest | null>(null);
   const [selectedTabId, setSelectedTabId] = useState<string | null>(null);
   const [activePane, setActivePane] = useState(LOCAL_PANE);
@@ -95,6 +98,41 @@ export function App() {
     setActivePane(serverId);
     setView("files");
   }, []);
+  const openBookmark = useCallback(
+    (id: string) => {
+      const bookmark = settings.settings.bookmarks.find(
+        (item) => item.id === id,
+      );
+      if (!bookmark) {
+        return;
+      }
+      if (bookmark.serverId === null) {
+        setView("files");
+        setActivePane(LOCAL_PANE);
+        setFolderRequest((current) => ({
+          path: bookmark.path,
+          id: (current?.id ?? 0) + 1,
+        }));
+        return;
+      }
+      const open = connections.sessions.find(
+        (session) =>
+          session.server.id === bookmark.serverId &&
+          session.closedReason === null,
+      );
+      if (!open) {
+        setNotice("Connect to that server first, then open the bookmark.");
+        return;
+      }
+      selectTab(open.server.id);
+      setRemoteRequest((current) => ({
+        sessionId: open.sessionId,
+        path: bookmark.path,
+        id: (current?.id ?? 0) + 1,
+      }));
+    },
+    [connections.sessions, selectTab, settings.settings.bookmarks],
+  );
   const connecting = useConnectionFlow({
     connections,
     confirmUnencrypted: settings.settings.confirmUnencrypted,
@@ -384,6 +422,31 @@ export function App() {
     <ViewPreferencesContext
       value={{
         showHidden: settings.settings.showHiddenFiles,
+        addBookmark: (paneId, path) => {
+          const serverId =
+            paneId === LOCAL_PANE
+              ? null
+              : (sessions.find((session) => session.sessionId === paneId)
+                  ?.server.id ?? null);
+          const exists = settings.settings.bookmarks.some(
+            (bookmark) =>
+              bookmark.serverId === serverId && bookmark.path === path,
+          );
+          if (exists || (paneId !== LOCAL_PANE && serverId === null)) {
+            return;
+          }
+          const name =
+            path
+              .split(/[/\\]/)
+              .filter((part) => part !== "")
+              .pop() ?? path;
+          void settings.update({
+            bookmarks: [
+              ...settings.settings.bookmarks,
+              { id: crypto.randomUUID(), name, serverId, path },
+            ],
+          });
+        },
         toggleHidden: () => {
           void settings.update({
             showHiddenFiles: !settings.settings.showHiddenFiles,
@@ -425,6 +488,26 @@ export function App() {
               ).length
             }
             updateAvailable={updates.phase === "available"}
+            bookmarks={settings.settings.bookmarks.map((bookmark) => ({
+              id: bookmark.id,
+              name: bookmark.name,
+              place:
+                bookmark.serverId === null
+                  ? bookmark.path
+                  : `${
+                      connections.servers.find(
+                        (server) => server.id === bookmark.serverId,
+                      )?.name ?? "Server"
+                    }: ${bookmark.path}`,
+            }))}
+            onOpenBookmark={openBookmark}
+            onRemoveBookmark={(id) => {
+              void settings.update({
+                bookmarks: settings.settings.bookmarks.filter(
+                  (bookmark) => bookmark.id !== id,
+                ),
+              });
+            }}
             onOpenPlace={(path) => {
               setView("files");
               setActivePane(LOCAL_PANE);
@@ -493,6 +576,11 @@ export function App() {
                       session={session}
                       hidden={session.sessionId !== activeSession?.sessionId}
                       refreshSignal={refreshSignal}
+                      openRequest={
+                        remoteRequest?.sessionId === session.sessionId
+                          ? remoteRequest
+                          : null
+                      }
                       dropHighlight={highlighted(session.sessionId)}
                       confirmDelete={settings.settings.confirmDelete}
                       navigation={navigation}

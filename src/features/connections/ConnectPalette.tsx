@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useMemo,
   useRef,
@@ -62,11 +63,21 @@ export function ConnectPalette({
   const needle = query.trim().toLowerCase();
   const matches = useMemo(
     () =>
-      servers.filter((server) =>
-        [server.name, server.host, server.user].some((text) =>
-          text.toLowerCase().includes(needle),
-        ),
-      ),
+      servers
+        .filter((server) =>
+          [server.name, server.host, server.user].some((text) =>
+            text.toLowerCase().includes(needle),
+          ),
+        )
+        .sort((a, b) => {
+          if (a.group === b.group) {
+            return 0;
+          }
+          if (a.group === "" || b.group === "") {
+            return a.group === "" ? -1 : 1;
+          }
+          return a.group.localeCompare(b.group);
+        }),
     [servers, needle],
   );
   const actions: Item[] = [];
@@ -238,12 +249,20 @@ export function ConnectPalette({
       <div className={styles.list} role="listbox">
         {matches.length > 0 ? (
           <>
-            <div className={styles.heading}>Saved servers</div>
-            <ul>
-              {matches.map((server, index) =>
-                row({ kind: "server", server }, index),
-              )}
-            </ul>
+            {matches.map((server, index) => {
+              const previous = matches[index - 1];
+              const first = index === 0 || previous?.group !== server.group;
+              return (
+                <Fragment key={server.id}>
+                  {first ? (
+                    <div className={styles.heading}>
+                      {server.group === "" ? "Saved servers" : server.group}
+                    </div>
+                  ) : null}
+                  <ul>{row({ kind: "server", server }, index)}</ul>
+                </Fragment>
+              );
+            })}
           </>
         ) : null}
         <div className={styles.heading}>Actions</div>

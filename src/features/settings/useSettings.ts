@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mode: "dark",
   theme: "lftp",
   customThemes: [],
+  bookmarks: [],
   defaultEncryption: "ftps",
   reconnectAutomatically: true,
   keepAliveSeconds: 60,

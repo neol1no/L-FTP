@@ -10,6 +10,7 @@ export interface SavedServer {
   user: string;
   encryption: Encryption;
   startFolder: string;
+  group: string;
   plainFtpConfirmed: boolean;
   hasPassword: boolean;
 }
@@ -22,6 +23,7 @@ export interface ServerInput {
   user: string;
   encryption: Encryption;
   startFolder: string;
+  group: string;
   plainFtpConfirmed: boolean;
 }
 
@@ -164,6 +166,14 @@ export interface Place {
 
 export type ExistingFilePolicy = "ask" | "overwrite" | "skip" | "keepBoth";
 
+export interface Bookmark {
+  id: string;
+  name: string;
+  /** The saved server the folder is on, or null for this computer. */
+  serverId: string | null;
+  path: string;
+}
+
 export interface Settings {
   mode: ColorMode;
   theme: string;
@@ -173,6 +183,7 @@ export interface Settings {
   keepAliveSeconds: number;
   concurrentTransfers: number;
   existingFile: ExistingFilePolicy;
+  bookmarks: Bookmark[];
   resumeTransfers: boolean;
   showHiddenFiles: boolean;
   speedLimitKbps: number;

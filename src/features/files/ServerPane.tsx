@@ -5,6 +5,7 @@ import { fromRemote } from "../../lib/locations";
 import type { OpenSession } from "../connections/useConnections";
 import { joinPath } from "../../lib/remotePath";
 import { FilePane, type DragStart } from "./FilePane";
+import type { FolderRequest } from "./LocalPane";
 import type { PaneActions } from "./useEntryActions";
 import styles from "./ServerPane.module.css";
 import { useDirectory } from "./useDirectory";
@@ -14,6 +15,8 @@ interface ServerPaneProps {
   session: OpenSession;
   hidden: boolean;
   refreshSignal: number;
+  /** A folder a bookmark asked to open. */
+  openRequest: FolderRequest | null;
   onReconnect: () => void;
   onDownload: (sessionId: string, entries: readonly FileEntry[]) => void;
   onFolderChange: (sessionId: string, path: string) => void;
@@ -29,6 +32,7 @@ export function ServerPane({
   session,
   hidden,
   refreshSignal,
+  openRequest,
   onReconnect,
   onDownload,
   onFolderChange,
@@ -52,6 +56,15 @@ export function ServerPane({
   const directory = useDirectory(load, initial, initial.path, refreshSignal);
 
   const folder = directory.state.location?.path;
+  const { open } = directory;
+
+  useEffect(() => {
+    if (openRequest) {
+      open(openRequest.path);
+    }
+    // Only a new request opens a folder, not a change in how it is opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openRequest]);
 
   useEffect(() => {
     navigation.register(sessionId, {

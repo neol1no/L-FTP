@@ -4,12 +4,22 @@ import type { Place, PlaceKind } from "../../lib/api";
 import { formatBytes } from "../../lib/formatBytes";
 import styles from "./Sidebar.module.css";
 
+export interface BookmarkItem {
+  id: string;
+  name: string;
+  /** Where it points, such as the server name or "This computer". */
+  place: string;
+}
+
 interface SidebarProps {
   open: boolean;
   places: readonly Place[];
   currentPath: string | null;
   transferCount: number;
   updateAvailable: boolean;
+  bookmarks: readonly BookmarkItem[];
+  onOpenBookmark: (id: string) => void;
+  onRemoveBookmark: (id: string) => void;
   onOpenPlace: (path: string) => void;
   onSearch: () => void;
   onOpenSettings: () => void;
@@ -35,6 +45,9 @@ export function Sidebar({
   currentPath,
   transferCount,
   updateAvailable,
+  bookmarks,
+  onOpenBookmark,
+  onRemoveBookmark,
   onOpenPlace,
   onSearch,
   onOpenSettings,
@@ -99,6 +112,38 @@ export function Sidebar({
                 <p className={styles.heading}>Drives</p>
               )}
               <ul className={styles.list}>{drives.map(item)}</ul>
+            </>
+          ) : null}
+          {bookmarks.length > 0 ? (
+            <>
+              <p className={styles.heading}>Bookmarks</p>
+              <ul className={styles.list}>
+                {bookmarks.map((bookmark) => (
+                  <li key={bookmark.id} className={styles.bookmark}>
+                    <button
+                      type="button"
+                      className={styles.item}
+                      title={bookmark.place}
+                      onClick={() => {
+                        onOpenBookmark(bookmark.id);
+                      }}
+                    >
+                      <Icon name="pin" size={16} className={styles.icon} />
+                      <span className={styles.name}>{bookmark.name}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.remove}
+                      aria-label={`Remove bookmark ${bookmark.name}`}
+                      onClick={() => {
+                        onRemoveBookmark(bookmark.id);
+                      }}
+                    >
+                      <Icon name="close" size={12} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </>
           ) : null}
         </nav>

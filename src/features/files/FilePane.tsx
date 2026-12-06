@@ -150,7 +150,9 @@ export function FilePane({
   }, [folderPath, onFolderChange]);
 
   const entries = useMemo(() => location?.entries ?? [], [location]);
-  const { showHidden, toggleHidden } = useContext(ViewPreferencesContext);
+  const { showHidden, toggleHidden, addBookmark } = useContext(
+    ViewPreferencesContext,
+  );
   const visible = useMemo(
     () =>
       filterEntries(
@@ -490,6 +492,17 @@ export function FilePane({
             },
           ]
         : []),
+      {
+        kind: "item",
+        label: "Bookmark this folder",
+        icon: "pin",
+        disabled: !location,
+        onSelect: () => {
+          if (location) {
+            addBookmark(paneId, location.path);
+          }
+        },
+      },
       { kind: "separator" },
       {
         kind: "item",

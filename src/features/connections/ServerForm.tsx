@@ -36,6 +36,7 @@ export function ServerForm({
     server?.encryption ?? defaults.encryption,
   );
   const [startFolder, setStartFolder] = useState(server?.startFolder ?? "");
+  const [group, setGroup] = useState(server?.group ?? "");
   const [plainConfirmed, setPlainConfirmed] = useState(
     server?.plainFtpConfirmed ?? false,
   );
@@ -66,6 +67,7 @@ export function ServerForm({
         user,
         encryption,
         startFolder,
+        group,
         plainFtpConfirmed: encryption === "plain" && plainConfirmed,
       },
       password === "" ? null : password,
@@ -163,6 +165,15 @@ export function ServerForm({
           </label>
         </div>
       ) : null}
+      <Field
+        label="Group"
+        value={group}
+        onChange={(event) => {
+          setGroup(event.target.value);
+        }}
+        placeholder="Work"
+        hint="Optional. Servers with the same group are listed together."
+      />
       <Field
         label="Start folder"
         value={startFolder}

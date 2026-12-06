@@ -21,6 +21,9 @@ pub struct ServerConfig {
     pub user: String,
     pub encryption: Encryption,
     pub start_folder: String,
+    /// A name that sorts servers into folders in the connect list, empty for none.
+    #[serde(default)]
+    pub group: String,
     /// The user accepted that this server is reached without encryption.
     pub plain_ftp_confirmed: bool,
 }
@@ -36,8 +39,12 @@ pub struct ServerInput {
     pub user: String,
     pub encryption: Encryption,
     pub start_folder: String,
+    #[serde(default)]
+    pub group: String,
     pub plain_ftp_confirmed: bool,
 }
+
+const MAX_GROUP_CHARS: usize = 40;
 
 fn has_control_character(text: &str) -> bool {
     text.chars().any(char::is_control)
@@ -63,9 +70,18 @@ impl ServerInput {
         if self.user.trim().is_empty() {
             return invalid("Enter a user name.");
         }
-        if [&self.name, &self.host, &self.user, &self.start_folder]
-            .into_iter()
-            .any(|text| has_control_character(text))
+        if self.group.chars().count() > MAX_GROUP_CHARS {
+            return invalid("A group name can have up to 40 characters.");
+        }
+        if [
+            &self.name,
+            &self.host,
+            &self.user,
+            &self.start_folder,
+            &self.group,
+        ]
+        .into_iter()
+        .any(|text| has_control_character(text))
         {
             return invalid("Values cannot contain line breaks or control characters.");
         }
@@ -84,6 +100,7 @@ impl ServerInput {
             user: self.user.trim().to_string(),
             encryption: self.encryption,
             start_folder: self.start_folder,
+            group: self.group.trim().to_string(),
             plain_ftp_confirmed: self.encryption == Encryption::Plain && self.plain_ftp_confirmed,
         }
     }
@@ -99,6 +116,7 @@ pub fn sample_input() -> ServerInput {
         user: "demo".into(),
         encryption: Encryption::Ftps,
         start_folder: "/public_html".into(),
+        group: String::new(),
         plain_ftp_confirmed: false,
     }
 }
@@ -187,5 +205,19 @@ mod tests {
         }
         .into_config("id".into());
         assert!(!config.plain_ftp_confirmed);
+    }
+
+    #[test]
+    fn a_group_name_is_trimmed_and_limited() {
+        let grouped = ServerInput {
+            group: "  Work  ".into(),
+            ..sample_input()
+        };
+        assert_eq!(grouped.clone().into_config("id".into()).group, "Work");
+        let too_long = ServerInput {
+            group: "x".repeat(41),
+            ..sample_input()
+        };
+        assert!(too_long.validate().is_err());
     }
 }
