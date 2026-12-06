@@ -287,3 +287,41 @@ async fn backs_off_when_the_server_limits_connections() {
 
     assert!(engine.concurrency() < 3);
 }
+
+#[tokio::test]
+async fn a_saved_download_continues_from_its_partial_file() {
+    let server = TestServer::start(ServerOptions::default());
+    let content = sample(200_000);
+    server.write_file("big.bin", &content);
+    let work = tempfile::tempdir().expect("tempdir");
+    let local = work.path().join("big.bin");
+    std::fs::write(work.path().join("big.bin.part"), &content[..60_000]).expect("part");
+    let (engine, _sink) = engine(1);
+
+    let ids = engine.enqueue_saved(vec![download_job(&server, "/big.bin", &local, 200_000)]);
+    wait_for(&engine, ids[0], TransferStatus::Done).await;
+
+    assert_eq!(std::fs::read(&local).expect("read"), content);
+    assert!(engine.unfinished().is_empty());
+}
+
+#[tokio::test]
+async fn unfinished_lists_what_has_not_completed() {
+    let server = TestServer::start(ServerOptions::default());
+    let work = tempfile::tempdir().expect("tempdir");
+    let (engine, _sink) = engine(1);
+    engine.pause_all();
+    let ids = engine.enqueue(vec![download_job(
+        &server,
+        "/missing.bin",
+        &work.path().join("missing.bin"),
+        10,
+    )]);
+    engine.pause(ids[0]);
+
+    let saved = engine.unfinished();
+
+    assert_eq!(saved.len(), 1);
+    assert_eq!(saved[0].remote_path, "/missing.bin");
+    assert_eq!(saved[0].server_id, "test-server");
+}

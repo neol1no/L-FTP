@@ -39,6 +39,7 @@ pub fn run() {
             });
             let engine = TransferEngine::new(events, DEFAULT_CONCURRENT_TRANSFERS);
             let state = state::AppState::new(config_folder, engine);
+            state.queue.load();
             // A damaged settings file must not stop the app from opening.
             if let Ok(settings) = state.settings.load() {
                 state.engine.apply_settings(&settings);
@@ -87,6 +88,9 @@ pub fn run() {
             transfer_commands::start_transfer_plan,
             transfer_commands::discard_transfer_plan,
             transfer_commands::list_transfers,
+            transfer_commands::list_saved_transfers,
+            transfer_commands::resume_saved_transfers,
+            transfer_commands::discard_saved_transfers,
             transfer_commands::pause_transfer,
             transfer_commands::resume_transfer,
             transfer_commands::cancel_transfer,

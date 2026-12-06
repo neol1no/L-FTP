@@ -24,6 +24,8 @@ const UNSUPPORTED_COMMAND_CODES: [u32; 4] = [500, 501, 502, 522];
 
 #[derive(Clone)]
 pub struct ConnectParams {
+    /// The saved server these parameters belong to.
+    pub server_id: String,
     pub host: String,
     pub port: u16,
     pub user: String,

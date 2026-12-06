@@ -10,6 +10,7 @@ use tokio::sync::watch;
 
 use super::model::{Direction, EventSink, Job, ProgressUpdate, TransferInfo, TransferStatus};
 use super::paths::part_path;
+use super::queue_store::SavedTransfer;
 use crate::error::AppError;
 use crate::ftp::file_io::{Finished, Signal};
 use crate::ftp::session::FtpSession;
@@ -125,6 +126,34 @@ impl TransferEngine {
         self.inner.concurrency.load(Ordering::Relaxed)
     }
 
+    /// The transfers that would have to run again after a restart.
+    pub fn unfinished(&self) -> Vec<SavedTransfer> {
+        lock(&self.inner.state)
+            .entries
+            .iter()
+            .filter(|entry| {
+                !matches!(
+                    entry.info.status,
+                    TransferStatus::Done | TransferStatus::Cancelled
+                )
+            })
+            .map(|entry| SavedTransfer {
+                server_id: entry.job.params.server_id.clone(),
+                direction: entry.job.direction,
+                local_path: entry.job.local_path.clone(),
+                remote_path: entry.job.remote_path.clone(),
+                name: entry.job.name.clone(),
+                destination: entry.job.destination.clone(),
+                bytes_total: entry.job.bytes_total,
+            })
+            .collect()
+    }
+
+    /// Queues transfers from an earlier run. Their partial files are continued.
+    pub fn enqueue_saved(&self, jobs: Vec<Job>) -> Vec<u64> {
+        self.enqueue_with(jobs, true)
+    }
+
     pub fn snapshot(&self) -> Vec<TransferInfo> {
         let mut state = lock(&self.inner.state);
         state
@@ -138,6 +167,10 @@ impl TransferEngine {
     }
 
     pub fn enqueue(&self, jobs: Vec<Job>) -> Vec<u64> {
+        self.enqueue_with(jobs, false)
+    }
+
+    fn enqueue_with(&self, jobs: Vec<Job>, resumable: bool) -> Vec<u64> {
         let created: Vec<TransferInfo> = {
             let mut state = lock(&self.inner.state);
             jobs.into_iter()
@@ -160,7 +193,7 @@ impl TransferEngine {
                         info: info.clone(),
                         signal: None,
                         bytes_done: Arc::new(AtomicU64::new(0)),
-                        resumable: false,
+                        resumable,
                         limit_retries: 0,
                         automatic_retries: 0,
                         last_sample: (Instant::now(), 0),

@@ -146,6 +146,7 @@ pub async fn connect(
         return Err(AppError::PlainFtpNotConfirmed);
     }
     let params = ConnectParams {
+        server_id: server.id.clone(),
         pinned_fingerprint: state.trust.fingerprint(&server.host, server.port)?,
         password: resolve_password(&server, password)?,
         host: server.host.clone(),

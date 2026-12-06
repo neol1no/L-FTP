@@ -12,6 +12,7 @@ use crate::settings::SettingsStore;
 use crate::terminal::Terminal;
 use crate::transfers::engine::TransferEngine;
 use crate::transfers::plan::Plan;
+use crate::transfers::queue_store::QueueStore;
 
 /// One open connection and the task that keeps it alive.
 pub struct SessionHandle {
@@ -50,6 +51,7 @@ pub struct AppState {
     pub trust: TrustStore,
     pub settings: SettingsStore,
     pub engine: TransferEngine,
+    pub queue: QueueStore,
     pub terminal: Mutex<Option<Terminal>>,
     plans: Mutex<HashMap<String, Plan>>,
     sessions: Mutex<HashMap<String, Arc<SessionHandle>>>,
@@ -59,6 +61,7 @@ impl AppState {
     pub fn new(config_folder: PathBuf, engine: TransferEngine) -> Self {
         Self {
             engine,
+            queue: QueueStore::new(config_folder.join("queue.json")),
             terminal: Mutex::new(None),
             plans: Mutex::new(HashMap::new()),
             servers: ServerStore::new(config_folder.join("servers.json")),

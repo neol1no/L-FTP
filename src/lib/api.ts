@@ -121,6 +121,16 @@ export interface ConsoleLine {
   at?: number;
 }
 
+export interface SavedTransfer {
+  serverId: string;
+  direction: "upload" | "download";
+  localPath: string;
+  remotePath: string;
+  name: string;
+  destination: string;
+  bytesTotal: number;
+}
+
 export interface SearchHit {
   folder: string;
   name: string;
@@ -365,6 +375,12 @@ export const api = {
     call<string>("remote_create_folder", { sessionId, parent, name }),
   remoteRename: (sessionId: string, path: string, newName: string) =>
     call<string>("remote_rename", { sessionId, path, newName }),
+  listSavedTransfers: (serverId: string) =>
+    call<SavedTransfer[]>("list_saved_transfers", { serverId }),
+  resumeSavedTransfers: (sessionId: string) =>
+    call<number>("resume_saved_transfers", { sessionId }),
+  discardSavedTransfers: (serverId: string) =>
+    call<undefined>("discard_saved_transfers", { serverId }),
   localSearch: (root: string, pattern: string) =>
     call<SearchResult>("local_search", { root, pattern }),
   localFolderSize: (path: string) =>

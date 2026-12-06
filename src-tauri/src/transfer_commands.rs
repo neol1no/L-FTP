@@ -3,16 +3,17 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::time::timeout;
 
 use crate::error::AppError;
 use crate::ftp::session::FtpSession;
 use crate::state::AppState;
-use crate::transfers::model::{Direction, EventSink, ProgressUpdate, TransferInfo};
+use crate::transfers::model::{Direction, EventSink, Job, ProgressUpdate, TransferInfo};
 use crate::transfers::plan::{
     plan_download, plan_upload, prepare_jobs, ConflictInfo, EntrySpec, Plan, Resolution,
 };
+use crate::transfers::queue_store::SavedTransfer;
 
 const PLANNING_TIMEOUT: Duration = Duration::from_secs(600);
 
@@ -24,6 +25,9 @@ pub struct WindowEvents {
 impl EventSink for WindowEvents {
     fn updated(&self, info: &TransferInfo) {
         let _ = self.app.emit("transfer-updated", info);
+        if let Some(state) = self.app.try_state::<AppState>() {
+            let _ = state.queue.save(&state.engine.unfinished());
+        }
     }
 
     fn progress(&self, updates: &[ProgressUpdate]) {
@@ -160,4 +164,46 @@ pub fn resume_all_transfers(state: State<'_, AppState>) {
 #[tauri::command]
 pub fn clear_finished_transfers(state: State<'_, AppState>) {
     state.engine.clear_finished();
+}
+
+/// Transfers left over from the last run for one server.
+#[tauri::command]
+pub fn list_saved_transfers(state: State<'_, AppState>, server_id: String) -> Vec<SavedTransfer> {
+    state.queue.waiting_for(&server_id)
+}
+
+/// Starts the left-over transfers of the server this connection is to.
+#[tauri::command]
+pub fn resume_saved_transfers(
+    state: State<'_, AppState>,
+    session_id: String,
+) -> Result<usize, AppError> {
+    let params = state.session(&session_id)?.params.clone();
+    let jobs: Vec<Job> = state
+        .queue
+        .take_for(&params.server_id)
+        .into_iter()
+        .map(|saved| Job {
+            session_id: session_id.clone(),
+            params: Arc::clone(&params),
+            direction: saved.direction,
+            local_path: saved.local_path,
+            remote_path: saved.remote_path,
+            name: saved.name,
+            destination: saved.destination,
+            bytes_total: saved.bytes_total,
+        })
+        .collect();
+    let count = jobs.len();
+    state.engine.enqueue_saved(jobs);
+    Ok(count)
+}
+
+#[tauri::command]
+pub fn discard_saved_transfers(
+    state: State<'_, AppState>,
+    server_id: String,
+) -> Result<(), AppError> {
+    state.queue.take_for(&server_id);
+    state.queue.save(&state.engine.unfinished())
 }

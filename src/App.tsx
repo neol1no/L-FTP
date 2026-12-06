@@ -33,6 +33,8 @@ import { UpdateControls } from "./features/updates/UpdateControls";
 import { useUpdates } from "./features/updates/useUpdates";
 import { api, type Place, type TransferDirection } from "./lib/api";
 import type { DropTarget } from "./lib/dropTarget";
+import { SavedTransfersDialog } from "./features/transfers/SavedTransfersDialog";
+import { useSavedTransfers } from "./features/transfers/useSavedTransfers";
 import { ViewPreferencesContext } from "./features/files/ViewPreferences";
 import type { FileEntry } from "./lib/fileEntry";
 import { baseName } from "./lib/remotePath";
@@ -133,6 +135,12 @@ export function App() {
     },
     [connections.sessions, selectTab, settings.settings.bookmarks],
   );
+  const savedTransfers = useSavedTransfers(connections.sessions, () => {
+    setTabRequest((current) => ({
+      tab: "transfers",
+      id: (current?.id ?? 0) + 1,
+    }));
+  });
   const connecting = useConnectionFlow({
     connections,
     confirmUnencrypted: settings.settings.confirmUnencrypted,
@@ -653,6 +661,14 @@ export function App() {
             busy={flow.busy}
             onResolve={(resolutions) => void flow.resolve(resolutions)}
             onCancel={flow.cancel}
+          />
+        ) : null}
+        {savedTransfers.offer ? (
+          <SavedTransfersDialog
+            offer={savedTransfers.offer}
+            onResume={savedTransfers.resume}
+            onDiscard={savedTransfers.discard}
+            onLater={savedTransfers.later}
           />
         ) : null}
         {(flow.problem ?? notice) ? (

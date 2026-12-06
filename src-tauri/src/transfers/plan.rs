@@ -477,6 +477,7 @@ mod tests {
             session_id: "s".into(),
             direction: Direction::Download,
             params: Arc::new(ConnectParams {
+                server_id: "s".into(),
                 host: "h".into(),
                 port: 21,
                 user: "u".into(),

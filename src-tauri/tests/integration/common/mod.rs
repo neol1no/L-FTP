@@ -105,6 +105,7 @@ impl TestServer {
 
     pub fn params(&self, encryption: Encryption) -> ConnectParams {
         ConnectParams {
+            server_id: "test-server".into(),
             host: "127.0.0.1".into(),
             port: self.port,
             user: USER.into(),
