@@ -76,8 +76,8 @@ function mix(color: string, percent: number, base: string): string {
 }
 
 /**
- * The surface, text and accent colors of a theme. The neutral colors carry a
- * trace of the accent so every theme feels like its own.
+ * The surface, text and accent colors of a theme. The neutral colors carry only
+ * a trace of the accent, so the surfaces stay grey and the accent stands out.
  */
 export function buildPalette(
   accent: string,
@@ -86,39 +86,39 @@ export function buildPalette(
   if (mode === "light") {
     const strong = forLightMode(accent);
     return {
-      "--color-background": mix(accent, 3, "#f4f4f7"),
+      "--color-background": mix(accent, 2, "#f4f4f7"),
       "--color-panel": "#ffffff",
       "--color-terminal": "#0a0a0c",
-      "--color-border": mix(accent, 6, "#e3e3e9"),
-      "--color-raised": mix(accent, 4, "#f1f1f5"),
-      "--color-raised-border": mix(accent, 8, "#d3d3db"),
-      "--color-hover": mix(accent, 6, "#ececf1"),
-      "--color-segment-active": mix(accent, 10, "#e6e6ed"),
+      "--color-border": mix(accent, 3, "#e3e3e9"),
+      "--color-raised": mix(accent, 2, "#f1f1f5"),
+      "--color-raised-border": mix(accent, 4, "#d3d3db"),
+      "--color-hover": mix(accent, 3, "#ececf1"),
+      "--color-segment-active": mix(accent, 5, "#e6e6ed"),
       "--color-text": "#17171c",
       "--color-text-muted": "#5f5f6b",
       "--color-text-faint": "#9a9aa6",
       "--color-accent": strong,
       "--color-accent-text": strong,
       "--color-on-accent": readableOn(strong),
-      "--color-row-selected": mix(accent, 14, "#ffffff"),
+      "--color-row-selected": mix(accent, 10, "#ffffff"),
     };
   }
   return {
-    "--color-background": mix(accent, 3, "#060607"),
-    "--color-panel": mix(accent, 4, "#0d0d0f"),
+    "--color-background": mix(accent, 2, "#060607"),
+    "--color-panel": mix(accent, 2, "#0d0d0f"),
     "--color-terminal": "#0a0a0c",
-    "--color-border": mix(accent, 6, "#1f1f23"),
-    "--color-raised": mix(accent, 5, "#151518"),
-    "--color-raised-border": mix(accent, 8, "#2c2c32"),
-    "--color-hover": mix(accent, 6, "#19191d"),
-    "--color-segment-active": mix(accent, 8, "#1c1c21"),
+    "--color-border": mix(accent, 3, "#1f1f23"),
+    "--color-raised": mix(accent, 2, "#151518"),
+    "--color-raised-border": mix(accent, 4, "#2c2c32"),
+    "--color-hover": mix(accent, 3, "#19191d"),
+    "--color-segment-active": mix(accent, 4, "#1c1c21"),
     "--color-text": "#f2f2f5",
     "--color-text-muted": "#9a9aa5",
     "--color-text-faint": "#5d5d68",
     "--color-accent": accent,
     "--color-accent-text": mix(accent, 70, "#ffffff"),
     "--color-on-accent": readableOn(accent),
-    "--color-row-selected": mix(accent, 16, mix(accent, 4, "#0d0d0f")),
+    "--color-row-selected": mix(accent, 10, mix(accent, 2, "#0d0d0f")),
   };
 }
 
