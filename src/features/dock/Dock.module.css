@@ -42,14 +42,14 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 0 10px;
+  padding: 0 8px;
 }
 
 .tab {
   height: 28px;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   padding: 0 12px;
   border-radius: var(--radius-small);
   color: var(--color-text-muted);
@@ -74,10 +74,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9px;
+  border-radius: 8px;
   background: var(--color-badge);
   color: var(--color-text);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .spacer {
@@ -87,7 +87,7 @@
 .summary {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-right: 8px;
   color: var(--color-text-muted);
   font-size: var(--font-size-small);

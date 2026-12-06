@@ -1,7 +1,7 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .hint {
@@ -27,7 +27,7 @@
 }
 
 .text {
-  padding: 10px 12px;
+  padding: 8px 12px;
   border: 0;
   border-radius: var(--radius-row);
   background: var(--color-background);

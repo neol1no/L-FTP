@@ -7,7 +7,7 @@
 .select {
   height: 38px;
   min-width: 140px;
-  padding: 0 36px 0 14px;
+  padding: 0 36px 0 16px;
   border: 0;
   border-radius: var(--radius-row);
   background: var(--color-background);

@@ -12,8 +12,8 @@
 .toast {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
+  gap: 8px;
+  padding: 8px 16px;
   border-radius: var(--radius-row);
   background: var(--color-raised);
   box-shadow:

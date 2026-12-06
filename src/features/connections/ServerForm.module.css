@@ -1,7 +1,7 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .row {
@@ -31,7 +31,7 @@
 
 .select {
   height: 32px;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 0;
   border-radius: var(--radius-row);
   background: var(--color-background);
@@ -41,7 +41,7 @@
 }
 
 .warning {
-  padding: 10px 12px;
+  padding: 8px 12px;
   border-radius: var(--radius-row);
   background: var(--color-warning-background);
   color: var(--color-warning);

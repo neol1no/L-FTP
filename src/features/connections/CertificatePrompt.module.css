@@ -1,5 +1,5 @@
 .intro {
-  margin: 0 0 14px;
+  margin: 0 0 16px;
   color: var(--color-text-muted);
   line-height: 1.5;
 }
@@ -14,7 +14,7 @@
   grid-template-columns: 88px minmax(0, 1fr);
   gap: 8px 12px;
   margin: 0;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: var(--radius-row);
   background: var(--color-background);
 }

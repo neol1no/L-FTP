@@ -9,11 +9,11 @@
   flex: none;
   display: flex;
   gap: 4px;
-  padding: 8px 10px 2px;
+  padding: 8px 8px 2px;
 }
 
 .filter {
-  height: 26px;
+  height: 24px;
   padding: 0 12px;
   border-radius: var(--radius-small);
   color: var(--color-text-muted);
@@ -38,7 +38,7 @@
 
 .empty {
   margin: 0;
-  padding: 12px 18px;
+  padding: 12px 16px;
   color: var(--color-text-muted);
 }
 

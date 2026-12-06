@@ -2,7 +2,7 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin: 0 var(--size-gap) var(--size-gap);
   padding: 8px 8px 8px 16px;
   border-radius: var(--radius-row);

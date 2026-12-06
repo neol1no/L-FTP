@@ -49,8 +49,8 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 14px 0 20px;
+  gap: 8px;
+  padding: 0 16px 0 20px;
 }
 
 .prompt {

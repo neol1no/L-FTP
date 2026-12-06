@@ -9,7 +9,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 5px;
+  border-radius: 6px;
   font-size: 8px;
   font-weight: 600;
   background: var(--badge-other-background);

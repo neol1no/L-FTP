@@ -14,8 +14,8 @@
   display: grid;
   grid-template-columns: 80px 1fr;
   gap: 6px 12px;
-  margin: 0 0 14px;
-  padding: 10px 12px;
+  margin: 0 0 16px;
+  padding: 8px 12px;
   border-radius: var(--radius-row);
   background: var(--color-background);
 }
@@ -33,7 +33,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .actions {

@@ -1,6 +1,6 @@
 .button {
   height: 32px;
-  padding: 0 14px;
+  padding: 0 16px;
   border-radius: var(--radius-small);
   box-shadow: inset 0 0 0 1px var(--color-raised-border);
   font-weight: 500;

@@ -13,7 +13,7 @@
 .title {
   margin: 0;
   font-size: 18px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .text {
@@ -30,8 +30,8 @@
 .action {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 10px;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .actionLabel {

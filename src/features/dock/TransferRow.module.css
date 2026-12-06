@@ -3,9 +3,9 @@
   flex: none;
   display: grid;
   grid-template-columns: 16px 150px 190px minmax(0, 1fr) 120px 110px 64px;
-  gap: 14px;
+  gap: 16px;
   align-items: center;
-  padding: 0 12px 0 18px;
+  padding: 0 12px 0 16px;
   animation: row-in var(--duration-base) var(--ease-out);
 }
 

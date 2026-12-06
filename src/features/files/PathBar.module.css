@@ -52,10 +52,10 @@
 .crumb {
   min-width: 0;
   max-width: 220px;
-  height: 22px;
+  height: 24px;
   padding: 0 6px;
   overflow: hidden;
-  border-radius: 5px;
+  border-radius: 6px;
   color: var(--color-text-muted);
   text-overflow: ellipsis;
   transition:
