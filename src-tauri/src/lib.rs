@@ -40,10 +40,7 @@ pub fn run() {
             let state = state::AppState::new(config_folder, engine);
             // A damaged settings file must not stop the app from opening.
             if let Ok(settings) = state.settings.load() {
-                state
-                    .engine
-                    .set_concurrency(usize::from(settings.concurrent_transfers));
-                state.engine.set_resume(settings.resume_transfers);
+                state.engine.apply_settings(&settings);
             }
             app.manage(state);
             Ok(())

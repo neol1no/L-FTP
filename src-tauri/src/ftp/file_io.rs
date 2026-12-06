@@ -2,6 +2,7 @@
 
 use std::io::SeekFrom;
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 use suppaftp::FtpError;
 use tokio::fs::{File, OpenOptions};
@@ -53,6 +54,17 @@ fn requested(signal: &mut watch::Receiver<Signal>) -> Signal {
         return Signal::Cancel;
     }
     *signal.borrow_and_update()
+}
+
+/// Sleeps long enough that `moved` bytes since `started` do not exceed `limit` bytes per second.
+async fn pace(limit: u64, started: Instant, moved: u64) {
+    if limit == 0 {
+        return;
+    }
+    let due = Duration::from_secs_f64(moved as f64 / limit as f64);
+    if let Some(wait) = due.checked_sub(started.elapsed()) {
+        tokio::time::sleep(wait).await;
+    }
 }
 
 impl FtpSession {
@@ -172,6 +184,7 @@ impl FtpSession {
             .map_err(|error| local_error(part, &error))?;
 
         progress(offset);
+        let (started, first) = (Instant::now(), offset);
         let mut buffer = vec![0_u8; CHUNK_SIZE];
         loop {
             let stop = requested(signal);
@@ -193,6 +206,7 @@ impl FtpSession {
                 .map_err(|error| local_error(part, &error))?;
             offset += read as u64;
             progress(offset);
+            pace(self.rate_limit, started, offset - first).await;
         }
         file.flush()
             .await
@@ -239,6 +253,7 @@ impl FtpSession {
             .map_err(|error| local_error(local, &error))?;
 
         progress(offset);
+        let (started, first) = (Instant::now(), offset);
         let mut buffer = vec![0_u8; CHUNK_SIZE];
         loop {
             let stop = requested(signal);
@@ -270,6 +285,7 @@ impl FtpSession {
             }
             offset += read as u64;
             progress(offset);
+            pace(self.rate_limit, started, offset - first).await;
         }
         stream.finish().await.map_err(map_ftp_error)?;
         Ok(Finished::Completed { bytes: offset })

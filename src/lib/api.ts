@@ -153,6 +153,8 @@ export interface Settings {
   concurrentTransfers: number;
   existingFile: ExistingFilePolicy;
   resumeTransfers: boolean;
+  speedLimitKbps: number;
+  retryAttempts: number;
   confirmDelete: boolean;
   confirmUnencrypted: boolean;
   notifyTransfers: boolean;

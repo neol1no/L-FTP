@@ -23,6 +23,21 @@ const PARALLEL_OPTIONS = [1, 2, 3, 4, 5, 6].map((count) => ({
   label: String(count),
 }));
 
+const SPEED_LIMIT_OPTIONS = [
+  { value: 0, label: "No limit" },
+  { value: 256, label: "256 KB/s" },
+  { value: 512, label: "512 KB/s" },
+  { value: 1024, label: "1 MB/s" },
+  { value: 2048, label: "2 MB/s" },
+  { value: 5120, label: "5 MB/s" },
+  { value: 10240, label: "10 MB/s" },
+];
+
+const RETRY_OPTIONS = [0, 1, 2, 3, 5, 10].map((count) => ({
+  value: count,
+  label: count === 0 ? "Never" : `${String(count)} times`,
+}));
+
 const EXISTING_FILE_OPTIONS: readonly {
   value: ExistingFilePolicy;
   label: string;
@@ -102,6 +117,28 @@ export function GeneralPage({ settings }: { settings: SettingsApi }) {
               value={current.existingFile}
               options={EXISTING_FILE_OPTIONS}
               onChange={(existingFile) => void update({ existingFile })}
+            />
+          </SettingRow>
+          <SettingRow
+            title="Speed limit"
+            description="The most all transfers together may use."
+          >
+            <Select
+              label="Speed limit"
+              value={current.speedLimitKbps}
+              options={SPEED_LIMIT_OPTIONS}
+              onChange={(speedLimitKbps) => void update({ speedLimitKbps })}
+            />
+          </SettingRow>
+          <SettingRow
+            title="Retry after a lost connection"
+            description="How often a transfer starts again by itself before it is marked as failed."
+          >
+            <Select
+              label="Retry after a lost connection"
+              value={current.retryAttempts}
+              options={RETRY_OPTIONS}
+              onChange={(retryAttempts) => void update({ retryAttempts })}
             />
           </SettingRow>
           <SettingRow

@@ -17,6 +17,8 @@ export const DEFAULT_SETTINGS: Settings = {
   concurrentTransfers: 2,
   existingFile: "ask",
   resumeTransfers: true,
+  speedLimitKbps: 0,
+  retryAttempts: 2,
   confirmDelete: true,
   confirmUnencrypted: true,
   notifyTransfers: true,

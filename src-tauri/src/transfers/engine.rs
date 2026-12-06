@@ -2,7 +2,7 @@
 //! pausing or cancelling one never disturbs the browsing session or the
 //! other transfers.
 
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -18,6 +18,7 @@ const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
 const CONNECTION_LIMIT_BACKOFF: Duration = Duration::from_secs(2);
 const MAX_CONNECTION_LIMIT_RETRIES: u32 = 5;
 const SPEED_SMOOTHING: f64 = 0.3;
+const RETRY_BACKOFF: Duration = Duration::from_secs(3);
 
 struct Entry {
     job: Job,
@@ -27,6 +28,7 @@ struct Entry {
     /// A partial file from this app's own earlier attempt exists and may be continued.
     resumable: bool,
     limit_retries: u32,
+    automatic_retries: u32,
     last_sample: (Instant, u64),
     smoothed_speed: f64,
 }
@@ -43,6 +45,9 @@ struct Inner {
     state: Mutex<State>,
     concurrency: AtomicUsize,
     resume: AtomicBool,
+    /// Total bytes per second across all transfers, 0 for no limit.
+    speed_limit: AtomicU64,
+    automatic_retries: AtomicU32,
 }
 
 #[derive(Clone)]
@@ -76,6 +81,8 @@ impl TransferEngine {
                 state: Mutex::new(State::default()),
                 concurrency: AtomicUsize::new(concurrency.max(1)),
                 resume: AtomicBool::new(true),
+                speed_limit: AtomicU64::new(0),
+                automatic_retries: AtomicU32::new(0),
             }),
         }
     }
@@ -90,6 +97,28 @@ impl TransferEngine {
     /// When off, a transfer that was stopped starts again from the beginning.
     pub fn set_resume(&self, resume: bool) {
         self.inner.resume.store(resume, Ordering::Relaxed);
+    }
+
+    /// Kilobytes per second shared by all running transfers, 0 for no limit.
+    pub fn set_speed_limit(&self, kilobytes_per_second: u32) {
+        self.inner
+            .speed_limit
+            .store(u64::from(kilobytes_per_second) * 1024, Ordering::Relaxed);
+    }
+
+    /// How often a transfer that lost its connection is started again by itself.
+    pub fn set_automatic_retries(&self, attempts: u32) {
+        self.inner
+            .automatic_retries
+            .store(attempts, Ordering::Relaxed);
+    }
+
+    /// Applies the preferences that change how transfers run.
+    pub fn apply_settings(&self, settings: &crate::settings::Settings) {
+        self.set_concurrency(usize::from(settings.concurrent_transfers));
+        self.set_resume(settings.resume_transfers);
+        self.set_speed_limit(settings.speed_limit_kbps);
+        self.set_automatic_retries(u32::from(settings.retry_attempts));
     }
 
     pub fn concurrency(&self) -> usize {
@@ -133,6 +162,7 @@ impl TransferEngine {
                         bytes_done: Arc::new(AtomicU64::new(0)),
                         resumable: false,
                         limit_retries: 0,
+                        automatic_retries: 0,
                         last_sample: (Instant::now(), 0),
                         smoothed_speed: 0.0,
                     });
@@ -212,6 +242,7 @@ impl TransferEngine {
                 entry.info.status = TransferStatus::Queued;
                 entry.info.error = None;
                 entry.limit_retries = 0;
+                entry.automatic_retries = 0;
                 true
             }
             TransferStatus::Cancelled => {
@@ -387,9 +418,11 @@ async fn run(inner: Arc<Inner>, mut transfer: Started) {
         &mut transfer.signal,
         &transfer.bytes_done,
         transfer.resumable && inner.resume.load(Ordering::Relaxed),
+        share_of_speed_limit(&inner),
     )
     .await;
     let mut retry_after = None;
+    let mut backoff = None;
     let mut cleanup = None;
     change(&inner, transfer.id, |entry| {
         entry.signal = None;
@@ -418,6 +451,16 @@ async fn run(inner: Arc<Inner>, mut transfer: Started) {
                 entry.info.status = TransferStatus::Queued;
                 retry_after = Some(CONNECTION_LIMIT_BACKOFF);
             }
+            Err(error)
+                if error.is_connection_problem()
+                    && entry.automatic_retries
+                        < inner.automatic_retries.load(Ordering::Relaxed) =>
+            {
+                entry.automatic_retries += 1;
+                entry.info.status = TransferStatus::Queued;
+                entry.resumable = entry.bytes_done.load(Ordering::Relaxed) > 0;
+                backoff = Some(RETRY_BACKOFF * entry.automatic_retries);
+            }
             Err(error) => {
                 entry.info.status = TransferStatus::Failed;
                 entry.info.error = Some(error.to_string());
@@ -437,7 +480,21 @@ async fn run(inner: Arc<Inner>, mut transfer: Started) {
             .store(current.saturating_sub(1).max(1), Ordering::Relaxed);
         tokio::time::sleep(delay).await;
     }
+    if let Some(delay) = backoff {
+        tokio::time::sleep(delay).await;
+    }
     pump(&inner);
+}
+
+/// Each running transfer gets an equal part of the total limit.
+fn share_of_speed_limit(inner: &Inner) -> u64 {
+    let total = inner.speed_limit.load(Ordering::Relaxed);
+    let sharing = inner.concurrency.load(Ordering::Relaxed).max(1) as u64;
+    if total == 0 {
+        0
+    } else {
+        (total / sharing).max(1024)
+    }
 }
 
 async fn execute(
@@ -445,8 +502,10 @@ async fn execute(
     signal: &mut watch::Receiver<Signal>,
     bytes_done: &AtomicU64,
     resumable: bool,
+    rate_limit: u64,
 ) -> Result<Finished, AppError> {
     let mut session = FtpSession::connect((*job.params).clone()).await?;
+    session.set_rate_limit(rate_limit);
     let mut report = |bytes: u64| bytes_done.store(bytes, Ordering::Relaxed);
     let outcome = match job.direction {
         Direction::Download => download(&mut session, job, signal, &mut report, resumable).await,

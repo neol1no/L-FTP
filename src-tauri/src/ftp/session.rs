@@ -47,6 +47,8 @@ pub struct FtpSession {
     /// False once the server has said it does not know `SIZE`.
     pub(super) use_size: bool,
     welcome: Option<String>,
+    /// Bytes per second this connection may use, 0 for no limit.
+    pub(super) rate_limit: u64,
 }
 
 /// Drops the status code a reply body repeats at its start, so it can be
@@ -195,12 +197,17 @@ impl FtpSession {
             use_mlsd,
             use_size: true,
             welcome,
+            rate_limit: 0,
         };
         if !params.start_folder.trim().is_empty() {
             // A missing start folder is not fatal; the home folder is used.
             let _ = session.change_directory(&params.start_folder).await;
         }
         Ok(session)
+    }
+
+    pub fn set_rate_limit(&mut self, bytes_per_second: u64) {
+        self.rate_limit = bytes_per_second;
     }
 
     /// The server's greeting, cleaned for display.

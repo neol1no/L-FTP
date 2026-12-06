@@ -11,6 +11,8 @@ pub const MIN_CONCURRENT_TRANSFERS: u8 = 1;
 pub const MAX_CONCURRENT_TRANSFERS: u8 = 6;
 pub const MIN_KEEP_ALIVE_SECONDS: u16 = 15;
 pub const MAX_KEEP_ALIVE_SECONDS: u16 = 600;
+pub const MAX_SPEED_LIMIT_KBPS: u32 = 1_000_000;
+pub const MAX_RETRY_ATTEMPTS: u8 = 10;
 pub const MIN_TERMINAL_FONT_SIZE: u8 = 10;
 pub const MAX_TERMINAL_FONT_SIZE: u8 = 24;
 pub const MAX_CUSTOM_THEMES: usize = 24;
@@ -65,6 +67,10 @@ pub struct Settings {
     pub concurrent_transfers: u8,
     pub existing_file: ExistingFile,
     pub resume_transfers: bool,
+    /// Total transfer speed in kilobytes per second, 0 for no limit.
+    pub speed_limit_kbps: u32,
+    /// How often a transfer that lost its connection is started again by itself.
+    pub retry_attempts: u8,
     pub confirm_delete: bool,
     pub confirm_unencrypted: bool,
     pub notify_transfers: bool,
@@ -87,6 +93,8 @@ impl Default for Settings {
             concurrent_transfers: 2,
             existing_file: ExistingFile::Ask,
             resume_transfers: true,
+            speed_limit_kbps: 0,
+            retry_attempts: 2,
             confirm_delete: true,
             confirm_unencrypted: true,
             notify_transfers: true,
@@ -144,6 +152,16 @@ impl Settings {
         if !(MIN_KEEP_ALIVE_SECONDS..=MAX_KEEP_ALIVE_SECONDS).contains(&self.keep_alive_seconds) {
             return Err(AppError::InvalidInput(format!(
                 "Keep connections alive every {MIN_KEEP_ALIVE_SECONDS} to {MAX_KEEP_ALIVE_SECONDS} seconds."
+            )));
+        }
+        if self.speed_limit_kbps > MAX_SPEED_LIMIT_KBPS {
+            return Err(AppError::InvalidInput(format!(
+                "Limit the speed to at most {MAX_SPEED_LIMIT_KBPS} KB/s, or use 0 for no limit."
+            )));
+        }
+        if self.retry_attempts > MAX_RETRY_ATTEMPTS {
+            return Err(AppError::InvalidInput(format!(
+                "Retry at most {MAX_RETRY_ATTEMPTS} times."
             )));
         }
         if !(MIN_TERMINAL_FONT_SIZE..=MAX_TERMINAL_FONT_SIZE).contains(&self.terminal_font_size) {
@@ -303,5 +321,20 @@ mod tests {
         assert_eq!(json["existingFile"], "ask");
         assert_eq!(json["keepAliveSeconds"], 60);
         assert_eq!(json["installUpdatesAutomatically"], false);
+    }
+
+    #[test]
+    fn rejects_a_speed_limit_or_retry_count_out_of_range() {
+        let too_fast = Settings {
+            speed_limit_kbps: MAX_SPEED_LIMIT_KBPS + 1,
+            ..Settings::default()
+        };
+        let too_many = Settings {
+            retry_attempts: MAX_RETRY_ATTEMPTS + 1,
+            ..Settings::default()
+        };
+        assert!(too_fast.validate().is_err());
+        assert!(too_many.validate().is_err());
+        assert!(Settings::default().validate().is_ok());
     }
 }

@@ -51,6 +51,12 @@ impl AppError {
         }
     }
 
+    /// True when a dropped or unreachable connection may have caused the failure,
+    /// so trying again can help.
+    pub fn is_connection_problem(&self) -> bool {
+        matches!(self, Self::Network(_) | Self::Unreachable { .. })
+    }
+
     fn code(&self) -> &'static str {
         match self {
             Self::Unreachable { .. } => "unreachable",

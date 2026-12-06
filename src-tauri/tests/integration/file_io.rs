@@ -212,6 +212,27 @@ async fn transfers_with_passive_mode_when_the_server_has_no_epsv() {
 }
 
 #[tokio::test]
+async fn a_rate_limit_slows_a_download() {
+    let server = TestServer::start(ServerOptions::default());
+    let content = sample(150_000);
+    server.write_file("limited.bin", &content);
+    let work = tempfile::tempdir().expect("tempdir");
+    let part = work.path().join("limited.bin.part");
+    let (_sender, mut signal) = running();
+    let mut session = connect(&server).await;
+    session.set_rate_limit(250_000);
+    let started = std::time::Instant::now();
+
+    session
+        .download("/limited.bin", &part, 0, &mut signal, &mut |_| {})
+        .await
+        .expect("download");
+
+    assert!(started.elapsed() >= std::time::Duration::from_millis(500));
+    assert_eq!(std::fs::read(&part).expect("read"), content);
+}
+
+#[tokio::test]
 async fn resumes_a_partial_upload() {
     let server = TestServer::start(ServerOptions::default());
     let content = sample(200_000);
