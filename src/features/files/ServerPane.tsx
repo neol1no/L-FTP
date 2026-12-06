@@ -82,6 +82,13 @@ export function ServerPane({
           newName,
         );
       },
+      changePermissions: async (entries, mode) => {
+        await api.remoteChmod(
+          sessionId,
+          entries.map((entry) => joinPath(folder, entry.name)),
+          mode,
+        );
+      },
       remove: async (entries) => {
         await api.remoteDelete(
           sessionId,

@@ -129,6 +129,22 @@ impl FtpSession {
             .map_err(map_ftp_error)
     }
 
+    /// Sets Unix permissions with `SITE CHMOD`, which most servers offer
+    /// although it is not part of the FTP standard.
+    pub async fn change_mode(&mut self, path: &str, mode: u16) -> Result<(), AppError> {
+        if mode > 0o777 {
+            return Err(AppError::InvalidInput(
+                "Permissions are three octal digits, from 000 to 777.".into(),
+            ));
+        }
+        let command = format!("SITE CHMOD {mode:03o} {}", argument(path)?);
+        self.stream
+            .custom_command(command, &[suppaftp::Status::CommandOk])
+            .await
+            .map(|_| ())
+            .map_err(map_ftp_error)
+    }
+
     pub async fn remove_file(&mut self, path: &str) -> Result<(), AppError> {
         self.stream.rm(argument(path)?).await.map_err(map_ftp_error)
     }

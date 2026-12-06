@@ -3,18 +3,25 @@ import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { MessageDialog } from "../../components/MessageDialog/MessageDialog";
 import { PromptDialog } from "../../components/PromptDialog/PromptDialog";
 import type { FileEntry } from "../../lib/fileEntry";
+import { PermissionsDialog } from "./PermissionsDialog";
 
 /** What a pane can do to its own folder. Each pane supplies the real work. */
 export interface PaneActions {
   createFolder: (name: string) => Promise<void>;
   rename: (entry: FileEntry, newName: string) => Promise<void>;
   remove: (entries: readonly FileEntry[]) => Promise<void>;
+  /** Only servers can do this, and only some of them. */
+  changePermissions?: (
+    entries: readonly FileEntry[],
+    mode: number,
+  ) => Promise<void>;
 }
 
 type ActiveDialog =
   | { kind: "new-folder" }
   | { kind: "rename"; entry: FileEntry }
-  | { kind: "delete"; entries: readonly FileEntry[] };
+  | { kind: "delete"; entries: readonly FileEntry[] }
+  | { kind: "permissions"; entries: readonly FileEntry[] };
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong.";
@@ -120,6 +127,29 @@ export function useEntryActions(
     );
   }
 
+  if (dialog?.kind === "permissions") {
+    const { entries } = dialog;
+    const [first] = entries;
+    element = (
+      <PermissionsDialog
+        title={
+          entries.length === 1 && first
+            ? `Permissions of "${first.name}"`
+            : `Permissions of ${String(entries.length)} items`
+        }
+        initialMode={first?.isDirectory ? "755" : "644"}
+        busy={busy}
+        error={error}
+        onSubmit={(mode) =>
+          void run(async (a) => {
+            await a.changePermissions?.(entries, mode);
+          })
+        }
+        onCancel={close}
+      />
+    );
+  }
+
   if (problem !== null) {
     element = (
       <MessageDialog
@@ -139,6 +169,11 @@ export function useEntryActions(
     },
     rename: (entry: FileEntry) => {
       open({ kind: "rename", entry });
+    },
+    permissions: (entries: readonly FileEntry[]) => {
+      if (entries.length > 0) {
+        open({ kind: "permissions", entries });
+      }
     },
     remove: (entries: readonly FileEntry[]) => {
       if (entries.length === 0) {

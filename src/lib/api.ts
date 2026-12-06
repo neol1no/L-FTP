@@ -335,6 +335,8 @@ export const api = {
     call<string>("remote_create_folder", { sessionId, parent, name }),
   remoteRename: (sessionId: string, path: string, newName: string) =>
     call<string>("remote_rename", { sessionId, path, newName }),
+  remoteChmod: (sessionId: string, paths: string[], mode: number) =>
+    call<undefined>("remote_chmod", { sessionId, paths, mode }),
   remoteDelete: (sessionId: string, folder: string, entries: EntrySpec[]) =>
     call<undefined>("remote_delete", { sessionId, folder, entries }),
   checkForUpdate: () => call<UpdateStatus>("check_for_update"),

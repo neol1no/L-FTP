@@ -1,0 +1,45 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 96px repeat(3, 1fr);
+  align-items: center;
+  gap: 8px 0;
+}
+
+.row {
+  display: contents;
+}
+
+.heading {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  text-align: center;
+}
+
+.group {
+  color: var(--color-text);
+}
+
+.box {
+  justify-self: center;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-accent);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-warning);
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

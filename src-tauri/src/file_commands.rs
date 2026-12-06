@@ -74,6 +74,21 @@ pub async fn remote_rename(
     file_ops::rename_remote(&mut session, &path, &new_name).await
 }
 
+#[tauri::command]
+pub async fn remote_chmod(
+    state: State<'_, AppState>,
+    session_id: String,
+    paths: Vec<String>,
+    mode: u16,
+) -> Result<(), AppError> {
+    let handle = state.session(&session_id)?;
+    let mut session = handle.session.lock().await;
+    for path in &paths {
+        session.change_mode(path, mode).await?;
+    }
+    Ok(())
+}
+
 /// Deletes on a separate connection, because walking folders moves the
 /// working directory and the browsing session must stay where it is.
 #[tauri::command]

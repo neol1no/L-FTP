@@ -110,3 +110,26 @@ async fn reports_an_error_for_a_missing_file() {
 
     assert!(result.is_err());
 }
+
+#[tokio::test]
+async fn changes_permissions_with_site_chmod() {
+    let server = TestServer::start(ServerOptions::default());
+    server.write_file("locked.txt", b"data");
+    let mut session = session(&server).await;
+
+    session
+        .change_mode("/locked.txt", 0o444)
+        .await
+        .expect("chmod");
+
+    let metadata = std::fs::metadata(server.root.path().join("locked.txt")).expect("metadata");
+    assert!(metadata.permissions().readonly());
+}
+
+#[tokio::test]
+async fn refuses_a_mode_that_is_not_three_octal_digits() {
+    let server = TestServer::start(ServerOptions::default());
+    let mut session = session(&server).await;
+
+    assert!(session.change_mode("/x", 0o1777).await.is_err());
+}

@@ -453,6 +453,19 @@ export function FilePane({
           entryActions.remove(selectedEntries);
         },
       },
+      ...(actions?.changePermissions
+        ? [
+            {
+              kind: "item" as const,
+              label: "Permissions…",
+              icon: "lock" as const,
+              disabled: !hasSelection,
+              onSelect: () => {
+                entryActions.permissions(selectedEntries);
+              },
+            },
+          ]
+        : []),
       { kind: "separator" },
       {
         kind: "item",

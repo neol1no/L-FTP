@@ -77,6 +77,7 @@ pub fn run() {
             file_commands::remote_create_folder,
             file_commands::remote_rename,
             file_commands::remote_delete,
+            file_commands::remote_chmod,
             transfer_commands::plan_transfer,
             transfer_commands::start_transfer_plan,
             transfer_commands::discard_transfer_plan,
