@@ -3,13 +3,19 @@ import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { MessageDialog } from "../../components/MessageDialog/MessageDialog";
 import { PromptDialog } from "../../components/PromptDialog/PromptDialog";
 import type { FileEntry } from "../../lib/fileEntry";
+import { formatBytes } from "../../lib/formatBytes";
+import type { FolderSize, SearchResult } from "../../lib/api";
 import { PermissionsDialog } from "./PermissionsDialog";
+import { SearchDialog } from "./SearchDialog";
 
 /** What a pane can do to its own folder. Each pane supplies the real work. */
 export interface PaneActions {
   createFolder: (name: string) => Promise<void>;
   rename: (entry: FileEntry, newName: string) => Promise<void>;
   remove: (entries: readonly FileEntry[]) => Promise<void>;
+  /** Looks for names below the folder the pane shows. */
+  search: (pattern: string) => Promise<SearchResult>;
+  folderSize: (entry: FileEntry) => Promise<FolderSize>;
   /** Only servers can do this, and only some of them. */
   changePermissions?: (
     entries: readonly FileEntry[],
@@ -21,7 +27,9 @@ type ActiveDialog =
   | { kind: "new-folder" }
   | { kind: "rename"; entry: FileEntry }
   | { kind: "delete"; entries: readonly FileEntry[] }
-  | { kind: "permissions"; entries: readonly FileEntry[] };
+  | { kind: "permissions"; entries: readonly FileEntry[] }
+  | { kind: "search" }
+  | { kind: "size"; entry: FileEntry; size: FolderSize };
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong.";
@@ -42,6 +50,8 @@ export function useEntryActions(
   actions: PaneActions | null,
   afterChange: () => void,
   confirmDelete: boolean,
+  folder: string,
+  openFolder: (path: string) => void,
 ) {
   const [dialog, setDialog] = useState<ActiveDialog | null>(null);
   const [busy, setBusy] = useState(false);
@@ -150,6 +160,29 @@ export function useEntryActions(
     );
   }
 
+  if (dialog?.kind === "search" && actions) {
+    element = (
+      <SearchDialog
+        folder={folder}
+        onSearch={actions.search}
+        onOpenFolder={openFolder}
+        onClose={close}
+      />
+    );
+  } else if (dialog?.kind === "size") {
+    const { entry, size } = dialog;
+    const counted = `${String(size.files)} files and ${String(size.folders)} folders, ${formatBytes(size.bytes)}`;
+    element = (
+      <MessageDialog
+        title={`Size of "${entry.name}"`}
+        message={
+          size.truncated ? `${counted}. Counting stopped early.` : counted
+        }
+        onClose={close}
+      />
+    );
+  }
+
   if (problem !== null) {
     element = (
       <MessageDialog
@@ -169,6 +202,22 @@ export function useEntryActions(
     },
     rename: (entry: FileEntry) => {
       open({ kind: "rename", entry });
+    },
+    search: () => {
+      open({ kind: "search" });
+    },
+    measure: (entry: FileEntry) => {
+      if (!actions) {
+        return;
+      }
+      actions.folderSize(entry).then(
+        (size) => {
+          setDialog({ kind: "size", entry, size });
+        },
+        (failure: unknown) => {
+          setProblem(messageOf(failure));
+        },
+      );
     },
     permissions: (entries: readonly FileEntry[]) => {
       if (entries.length > 0) {

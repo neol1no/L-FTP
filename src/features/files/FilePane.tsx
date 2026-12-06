@@ -135,7 +135,13 @@ export function FilePane({
 
   const { location } = state;
   const folderPath = location?.path;
-  const entryActions = useEntryActions(actions, onRefresh, confirmDelete);
+  const entryActions = useEntryActions(
+    actions,
+    onRefresh,
+    confirmDelete,
+    location?.path ?? "",
+    onOpen,
+  );
 
   useEffect(() => {
     if (folderPath !== undefined) {
@@ -428,6 +434,24 @@ export function FilePane({
         shortcut: "Ctrl Shift C",
         disabled: !location,
         onSelect: copyPath,
+      },
+      {
+        kind: "item",
+        label: "Folder size",
+        icon: "info",
+        disabled: !single?.isDirectory || !actions,
+        onSelect: () => {
+          if (single) {
+            entryActions.measure(single);
+          }
+        },
+      },
+      {
+        kind: "item",
+        label: "Search subfolders…",
+        icon: "search",
+        disabled: !actions,
+        onSelect: entryActions.search,
       },
       { kind: "separator" },
       {

@@ -133,3 +133,24 @@ async fn refuses_a_mode_that_is_not_three_octal_digits() {
 
     assert!(session.change_mode("/x", 0o1777).await.is_err());
 }
+
+#[tokio::test]
+async fn searches_and_measures_a_remote_tree() {
+    let server = TestServer::start(ServerOptions::default());
+    server.write_file("top.log", b"12345");
+    server.write_file("a/b/deep.log", b"123");
+    server.write_file("a/b/keep.txt", b"12");
+    let mut session = session(&server).await;
+
+    let found = ftp_client_lib::search::search_remote(&mut session, "/", "*.log")
+        .await
+        .expect("search");
+    let size = ftp_client_lib::search::size_remote(&mut session, "/")
+        .await
+        .expect("size");
+
+    let mut names: Vec<_> = found.hits.iter().map(|hit| hit.name.as_str()).collect();
+    names.sort_unstable();
+    assert_eq!(names, ["deep.log", "top.log"]);
+    assert_eq!((size.files, size.folders, size.bytes), (3, 2, 10));
+}

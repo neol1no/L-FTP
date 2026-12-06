@@ -68,6 +68,8 @@ export function LocalPane({
       createFolder: async (name) => {
         await api.localCreateFolder(folder, name);
       },
+      search: (pattern) => api.localSearch(folder, pattern),
+      folderSize: (entry) => api.localFolderSize(joinPath(folder, entry.name)),
       rename: async (entry, newName) => {
         await api.localRename(joinPath(folder, entry.name), newName);
       },

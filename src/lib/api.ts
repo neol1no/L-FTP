@@ -119,6 +119,25 @@ export interface ConsoleLine {
   at?: number;
 }
 
+export interface SearchHit {
+  folder: string;
+  name: string;
+  isDirectory: boolean;
+  size: number | null;
+}
+
+export interface SearchResult {
+  hits: SearchHit[];
+  truncated: boolean;
+}
+
+export interface FolderSize {
+  bytes: number;
+  files: number;
+  folders: number;
+  truncated: boolean;
+}
+
 export interface ConsoleOutput {
   echo: string;
   lines: ConsoleLine[];
@@ -335,6 +354,14 @@ export const api = {
     call<string>("remote_create_folder", { sessionId, parent, name }),
   remoteRename: (sessionId: string, path: string, newName: string) =>
     call<string>("remote_rename", { sessionId, path, newName }),
+  localSearch: (root: string, pattern: string) =>
+    call<SearchResult>("local_search", { root, pattern }),
+  localFolderSize: (path: string) =>
+    call<FolderSize>("local_folder_size", { path }),
+  remoteSearch: (sessionId: string, root: string, pattern: string) =>
+    call<SearchResult>("remote_search", { sessionId, root, pattern }),
+  remoteFolderSize: (sessionId: string, path: string) =>
+    call<FolderSize>("remote_folder_size", { sessionId, path }),
   remoteChmod: (sessionId: string, paths: string[], mode: number) =>
     call<undefined>("remote_chmod", { sessionId, paths, mode }),
   remoteDelete: (sessionId: string, folder: string, entries: EntrySpec[]) =>

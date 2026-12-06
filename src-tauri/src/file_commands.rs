@@ -5,6 +5,7 @@ use tauri::State;
 use crate::error::AppError;
 use crate::file_ops::{self, LocalItem};
 use crate::ftp::session::FtpSession;
+use crate::search::{self, FolderSize, SearchResult};
 use crate::state::AppState;
 use crate::transfers::plan::EntrySpec;
 
@@ -101,6 +102,45 @@ pub async fn remote_delete(
     let params = state.session(&session_id)?.params.clone();
     let mut session = FtpSession::connect((*params).clone()).await?;
     let result = file_ops::delete_remote(&mut session, &folder, &entries).await;
+    session.disconnect().await;
+    result
+}
+
+#[tauri::command]
+pub async fn local_search(root: String, pattern: String) -> Result<SearchResult, AppError> {
+    blocking(move || search::search_local(&root, &pattern)).await
+}
+
+#[tauri::command]
+pub async fn local_folder_size(path: String) -> Result<FolderSize, AppError> {
+    blocking(move || search::size_local(&path)).await
+}
+
+/// Searches and measures on a separate connection, because a big tree takes
+/// a while and browsing must stay usable meanwhile.
+#[tauri::command]
+pub async fn remote_search(
+    state: State<'_, AppState>,
+    session_id: String,
+    root: String,
+    pattern: String,
+) -> Result<SearchResult, AppError> {
+    let params = state.session(&session_id)?.params.clone();
+    let mut session = FtpSession::connect((*params).clone()).await?;
+    let result = search::search_remote(&mut session, &root, &pattern).await;
+    session.disconnect().await;
+    result
+}
+
+#[tauri::command]
+pub async fn remote_folder_size(
+    state: State<'_, AppState>,
+    session_id: String,
+    path: String,
+) -> Result<FolderSize, AppError> {
+    let params = state.session(&session_id)?.params.clone();
+    let mut session = FtpSession::connect((*params).clone()).await?;
+    let result = search::size_remote(&mut session, &path).await;
     session.disconnect().await;
     result
 }

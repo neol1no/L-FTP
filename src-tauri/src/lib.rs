@@ -9,6 +9,7 @@ pub mod file_ops;
 pub mod ftp;
 pub mod local;
 pub mod places;
+pub mod search;
 pub mod servers;
 pub mod settings;
 mod settings_commands;
@@ -78,6 +79,10 @@ pub fn run() {
             file_commands::remote_rename,
             file_commands::remote_delete,
             file_commands::remote_chmod,
+            file_commands::local_search,
+            file_commands::local_folder_size,
+            file_commands::remote_search,
+            file_commands::remote_folder_size,
             transfer_commands::plan_transfer,
             transfer_commands::start_transfer_plan,
             transfer_commands::discard_transfer_plan,
