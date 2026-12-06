@@ -50,3 +50,22 @@
   background: var(--color-row-selected);
   box-shadow: inset 0 0 0 2px var(--color-accent);
 }
+
+.tag {
+  flex: none;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--color-raised);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.tag[data-difference="only-here"],
+.tag[data-difference="newer"] {
+  color: var(--color-success);
+}
+
+.tag[data-difference="size"],
+.tag[data-difference="older"] {
+  color: var(--color-warning);
+}

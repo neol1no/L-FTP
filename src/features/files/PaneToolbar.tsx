@@ -15,6 +15,8 @@ interface PaneToolbarProps {
   onToggleSearch: () => void;
   showHidden: boolean;
   onToggleHidden: () => void;
+  comparing: boolean;
+  onToggleComparing: () => void;
 }
 
 export function PaneToolbar({
@@ -29,6 +31,8 @@ export function PaneToolbar({
   onToggleSearch,
   showHidden,
   onToggleHidden,
+  comparing,
+  onToggleComparing,
 }: PaneToolbarProps) {
   return (
     <div className={styles.toolbar}>
@@ -65,6 +69,11 @@ export function PaneToolbar({
         icon="search"
         label={searching ? "Close filter" : "Filter by name"}
         onClick={onToggleSearch}
+      />
+      <IconButton
+        icon="compare"
+        label={comparing ? "Stop comparing" : "Compare with the other side"}
+        onClick={onToggleComparing}
       />
       <IconButton
         icon={showHidden ? "eye" : "eye-off"}

@@ -17,6 +17,7 @@ import {
 import type { IconName } from "../../components/Icon";
 import type { DirectoryState } from "../../lib/directoryState";
 import type { FileEntry } from "../../lib/fileEntry";
+import { compareEntries } from "../../lib/compareEntries";
 import { filterEntries, withoutHidden } from "../../lib/filterEntries";
 import { ViewPreferencesContext } from "./ViewPreferences";
 import { paneKeyAction } from "../../lib/paneKeys";
@@ -150,8 +151,22 @@ export function FilePane({
   }, [folderPath, onFolderChange]);
 
   const entries = useMemo(() => location?.entries ?? [], [location]);
-  const { showHidden, toggleHidden, addBookmark } = useContext(
-    ViewPreferencesContext,
+  const {
+    showHidden,
+    toggleHidden,
+    addBookmark,
+    comparing,
+    toggleComparing,
+    publishEntries,
+    entriesAcross,
+  } = useContext(ViewPreferencesContext);
+  useEffect(() => {
+    publishEntries(paneId, entries);
+  }, [publishEntries, paneId, entries]);
+  const across = comparing ? entriesAcross(paneId) : null;
+  const differences = useMemo(
+    () => (across ? compareEntries(entries, across) : null),
+    [entries, across],
   );
   const visible = useMemo(
     () =>
@@ -607,6 +622,7 @@ export function FilePane({
             position={rowWindow.start + offset + 1}
             total={sorted.length}
             selected={selection.selected.has(entry.name)}
+            difference={differences?.get(entry.name)}
             now={now}
             dropFolder={
               entry.isDirectory && location
@@ -679,6 +695,8 @@ export function FilePane({
         onToggleSearch={toggleSearch}
         showHidden={showHidden}
         onToggleHidden={toggleHidden}
+        comparing={comparing}
+        onToggleComparing={toggleComparing}
       />
       <div className={styles.content}>
         <div className={styles.main}>

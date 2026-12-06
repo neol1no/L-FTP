@@ -141,6 +141,20 @@ export function App() {
       id: (current?.id ?? 0) + 1,
     }));
   });
+  const [comparing, setComparing] = useState(false);
+  const [paneEntries, setPaneEntries] = useState<
+    Readonly<Record<string, readonly FileEntry[]>>
+  >({});
+  const publishEntries = useCallback(
+    (paneId: string, entries: readonly FileEntry[]) => {
+      setPaneEntries((current) =>
+        current[paneId] === entries
+          ? current
+          : { ...current, [paneId]: entries },
+      );
+    },
+    [],
+  );
   const connecting = useConnectionFlow({
     connections,
     confirmUnencrypted: settings.settings.confirmUnencrypted,
@@ -454,6 +468,16 @@ export function App() {
               { id: crypto.randomUUID(), name, serverId, path },
             ],
           });
+        },
+        comparing,
+        toggleComparing: () => {
+          setComparing(!comparing);
+        },
+        publishEntries,
+        entriesAcross: (paneId) => {
+          const across =
+            paneId === LOCAL_PANE ? activeSession?.sessionId : LOCAL_PANE;
+          return across ? (paneEntries[across] ?? null) : null;
         },
         toggleHidden: () => {
           void settings.update({

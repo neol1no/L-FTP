@@ -97,6 +97,10 @@ const ICONS = {
     viewBox: 16,
     content: <path d="M2.5 9.5h11v3h-11zM2.5 9.5 4 4h8l1.5 5.5M11 11h.01" />,
   },
+  compare: {
+    viewBox: 16,
+    content: <path d="M4 13V3M4 3 2 5M4 3l2 2M12 3v10M12 13l-2-2M12 13l2-2" />,
+  },
   eye: {
     viewBox: 16,
     content: (

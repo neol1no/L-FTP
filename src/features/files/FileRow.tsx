@@ -2,12 +2,15 @@ import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import type { FileEntry } from "../../lib/fileEntry";
 import { formatBytes } from "../../lib/formatBytes";
 import { formatModified } from "../../lib/formatModified";
+import { DIFFERENCE_LABELS, type Difference } from "../../lib/compareEntries";
 import { FileIcon } from "./FileIcon";
 import styles from "./FileRow.module.css";
 
 interface FileRowProps {
   entry: FileEntry;
   selected: boolean;
+  /** How this file differs from the other side, when comparing. */
+  difference?: Difference;
   now: Date;
   onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   onOpen: () => void;
@@ -23,6 +26,7 @@ interface FileRowProps {
 export function FileRow({
   entry,
   selected,
+  difference,
   now,
   onClick,
   onOpen,
@@ -58,6 +62,11 @@ export function FileRow({
       <span className={styles.name} data-drag-handle>
         <FileIcon name={entry.name} isDirectory={entry.isDirectory} />
         <span className={styles.label}>{entry.name}</span>
+        {difference ? (
+          <span className={styles.tag} data-difference={difference}>
+            {DIFFERENCE_LABELS[difference]}
+          </span>
+        ) : null}
       </span>
       <span className={styles.meta}>
         {entry.size === null ? "" : formatBytes(entry.size)}
