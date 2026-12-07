@@ -8,6 +8,8 @@ pub enum Encryption {
     /// Explicit FTPS: connect in plain text, then upgrade with AUTH TLS.
     Ftps,
     Plain,
+    /// SSH file transfer, which is a different protocol that only shares the name.
+    Sftp,
 }
 
 /// A saved server. The password lives in the system keychain, never here.
@@ -24,6 +26,9 @@ pub struct ServerConfig {
     /// A name that sorts servers into folders in the connect list, empty for none.
     #[serde(default)]
     pub group: String,
+    /// A private key file to log in with instead of the password. Only for SFTP.
+    #[serde(default)]
+    pub key_path: String,
     /// The user accepted that this server is reached without encryption.
     pub plain_ftp_confirmed: bool,
 }
@@ -41,6 +46,8 @@ pub struct ServerInput {
     pub start_folder: String,
     #[serde(default)]
     pub group: String,
+    #[serde(default)]
+    pub key_path: String,
     pub plain_ftp_confirmed: bool,
 }
 
@@ -79,6 +86,7 @@ impl ServerInput {
             &self.user,
             &self.start_folder,
             &self.group,
+            &self.key_path,
         ]
         .into_iter()
         .any(|text| has_control_character(text))
@@ -101,6 +109,7 @@ impl ServerInput {
             encryption: self.encryption,
             start_folder: self.start_folder,
             group: self.group.trim().to_string(),
+            key_path: self.key_path.trim().to_string(),
             plain_ftp_confirmed: self.encryption == Encryption::Plain && self.plain_ftp_confirmed,
         }
     }
@@ -117,6 +126,7 @@ pub fn sample_input() -> ServerInput {
         encryption: Encryption::Ftps,
         start_folder: "/public_html".into(),
         group: String::new(),
+        key_path: String::new(),
         plain_ftp_confirmed: false,
     }
 }

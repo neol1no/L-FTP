@@ -2,6 +2,7 @@ import { Select } from "../../../components/Select/Select";
 import { Switch } from "../../../components/Switch/Switch";
 import type { ExistingFilePolicy } from "../../../lib/api";
 import type { Encryption } from "../../../lib/workspace";
+import { ProxyGroup } from "./ProxyGroup";
 import { SettingRow } from "../SettingRow";
 import { SettingsCard } from "../SettingsCard";
 import { SettingsGroup } from "../SettingsGroup";
@@ -153,6 +154,8 @@ export function GeneralPage({ settings }: { settings: SettingsApi }) {
           </SettingRow>
         </SettingsCard>
       </SettingsGroup>
+
+      <ProxyGroup settings={settings} />
 
       <SettingsGroup title="Files">
         <SettingsCard>

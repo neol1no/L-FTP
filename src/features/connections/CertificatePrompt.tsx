@@ -22,10 +22,11 @@ export function CertificatePrompt({
   onTrust,
   onCancel,
 }: CertificatePromptProps) {
+  const isHostKey = certificate.expiresAt === 0;
   const target = `${certificate.host}:${String(certificate.port)}`;
   return (
     <Dialog
-      title="Trust this certificate?"
+      title={isHostKey ? "Trust this host key?" : "Trust this certificate?"}
       onClose={onCancel}
       width={560}
       footer={
@@ -38,19 +39,24 @@ export function CertificatePrompt({
       }
     >
       <p className={styles.intro}>
-        The certificate from <strong>{target}</strong> could not be verified.{" "}
-        {certificate.reason} Only continue if you recognize the fingerprint
-        below. The app will ask again if it changes.
+        The {isHostKey ? "host key" : "certificate"} from{" "}
+        <strong>{target}</strong> could not be verified. {certificate.reason}{" "}
+        Only continue if you recognize the fingerprint below. The app will ask
+        again if it changes.
       </p>
       <dl className={styles.details}>
         <dt>Host</dt>
         <dd>{target}</dd>
-        <dt>Issued to</dt>
+        <dt>{isHostKey ? "Key" : "Issued to"}</dt>
         <dd>{certificate.subject}</dd>
-        <dt>Issued by</dt>
-        <dd>{certificate.issuer}</dd>
-        <dt>Expires</dt>
-        <dd>{formatExpiry(certificate.expiresAt)}</dd>
+        {isHostKey ? null : (
+          <>
+            <dt>Issued by</dt>
+            <dd>{certificate.issuer}</dd>
+            <dt>Expires</dt>
+            <dd>{formatExpiry(certificate.expiresAt)}</dd>
+          </>
+        )}
         <dt>SHA-256</dt>
         <dd className={styles.fingerprint}>{certificate.fingerprintSha256}</dd>
       </dl>

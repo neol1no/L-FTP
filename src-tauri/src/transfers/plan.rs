@@ -478,6 +478,8 @@ mod tests {
             direction: Direction::Download,
             params: Arc::new(ConnectParams {
                 server_id: "s".into(),
+                key_path: String::new(),
+                proxy: None,
                 host: "h".into(),
                 port: 21,
                 user: "u".into(),

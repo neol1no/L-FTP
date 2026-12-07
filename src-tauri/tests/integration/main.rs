@@ -10,4 +10,5 @@ mod no_size;
 mod plan;
 mod security_config;
 mod session;
+mod sftp;
 mod terminal;

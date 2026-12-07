@@ -64,7 +64,7 @@ export function SavedServersPage({
               <SettingRow
                 key={server.id}
                 title={server.name}
-                description={`${server.user}@${server.host}, port ${String(server.port)}${server.encryption === "plain" ? ", plain FTP" : ""}`}
+                description={`${server.user}@${server.host}, port ${String(server.port)}${server.encryption === "plain" ? ", plain FTP" : server.encryption === "sftp" ? ", SFTP" : ""}`}
               >
                 <span className={styles.actions}>
                   <IconButton

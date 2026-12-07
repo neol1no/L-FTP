@@ -42,7 +42,7 @@ fn encryption_of(protocol: &str) -> Result<Encryption, &'static str> {
         // Plain FTP asks to upgrade to TLS first, which is what FTPS here does.
         "" | "0" | "4" => Ok(Encryption::Ftps),
         "6" => Ok(Encryption::Plain),
-        "1" => Err("uses SFTP, which this app does not support yet"),
+        "1" => Ok(Encryption::Sftp),
         "3" => Err("uses implicit FTPS, which this app does not support"),
         _ => Err("uses a protocol this app does not support"),
     }
@@ -88,11 +88,18 @@ pub fn parse_filezilla(xml: &str) -> Result<Vec<Result<ServerInput, String>>, Ap
             id: None,
             name,
             host,
-            port: text_of(node, "Port").parse().unwrap_or(21),
+            port: text_of(node, "Port")
+                .parse()
+                .unwrap_or(if encryption == Encryption::Sftp {
+                    22
+                } else {
+                    21
+                }),
             user: text_of(node, "User"),
             encryption,
             start_folder: String::new(),
             group,
+            key_path: String::new(),
             plain_ftp_confirmed: false,
         }));
     }
@@ -174,7 +181,8 @@ mod tests {
         assert_eq!((first.host.as_str(), first.port), ("ftp.example.com", 2121));
         assert_eq!(first.group, "Work / Clients");
         assert_eq!(first.encryption, Encryption::Ftps);
-        assert!(sites[1].as_ref().is_err_and(|why| why.contains("SFTP")));
+        let sftp = sites[1].as_ref().expect("second site");
+        assert_eq!((sftp.encryption, sftp.port), (Encryption::Sftp, 22));
         let plain = sites[2].as_ref().expect("third site");
         assert_eq!(plain.name, "old.example.com");
         assert_eq!(plain.encryption, Encryption::Plain);
@@ -191,8 +199,8 @@ mod tests {
         let summary = import_filezilla(&file, &store).expect("import");
         let again = import_filezilla(&file, &store).expect("import again");
 
-        assert_eq!(summary.imported, 1);
-        assert_eq!(summary.skipped.len(), 2);
+        assert_eq!(summary.imported, 2);
+        assert_eq!(summary.skipped.len(), 1);
         assert_eq!(again.imported, 0);
         let saved = std::fs::read_to_string(folder.path().join("servers.json")).expect("read");
         assert!(!saved.contains("secret") && !saved.contains("c2VjcmV0"));

@@ -16,7 +16,8 @@ export function AboutPage() {
         <div>
           <div className={styles.name}>L-FTP {version ?? ""}</div>
           <p className={styles.hint}>
-            An open-source FTP and FTPS client, released under the MIT License.
+            An open-source FTP, FTPS and SFTP client, released under the MIT
+            License.
           </p>
         </div>
       </div>

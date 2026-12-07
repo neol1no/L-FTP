@@ -21,7 +21,7 @@ The Rust integration tests start local FTP servers with Python:
 
 ```sh
 python -m venv .venv
-.venv/Scripts/python -m pip install pyftpdlib pyOpenSSL
+.venv/Scripts/python -m pip install pyftpdlib pyOpenSSL asyncssh
 ```
 
 ## Checks

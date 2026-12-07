@@ -106,6 +106,8 @@ impl TestServer {
     pub fn params(&self, encryption: Encryption) -> ConnectParams {
         ConnectParams {
             server_id: "test-server".into(),
+            key_path: String::new(),
+            proxy: None,
             host: "127.0.0.1".into(),
             port: self.port,
             user: USER.into(),
@@ -126,6 +128,88 @@ impl TestServer {
 }
 
 impl Drop for TestServer {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+/// A throwaway SFTP server rooted in a temporary folder.
+pub struct SftpTestServer {
+    child: Child,
+    pub port: u16,
+    /// SHA-256 fingerprint of the host key, in the colon-separated form the app shows.
+    pub fingerprint: String,
+    /// A private key that may log in without a password.
+    pub key_file: PathBuf,
+    pub root: tempfile::TempDir,
+    _keys: tempfile::TempDir,
+}
+
+impl SftpTestServer {
+    pub fn start() -> Self {
+        let root = tempfile::tempdir().expect("temporary folder");
+        let keys = tempfile::tempdir().expect("temporary folder");
+        let script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests")
+            .join("servers")
+            .join("sftp_server.py");
+        let mut child = Command::new(python())
+            .arg(script)
+            .arg("--root")
+            .arg(root.path())
+            .arg("--keys")
+            .arg(keys.path())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap_or_else(|error| {
+                panic!("could not start the test SFTP server (install asyncssh, or set FTP_TEST_PYTHON): {error}")
+            });
+        let stdout = child.stdout.take().expect("server output");
+        let mut line = String::new();
+        BufReader::new(stdout)
+            .read_line(&mut line)
+            .expect("server did not report readiness");
+        let mut parts = line.trim().splitn(4, ' ');
+        assert_eq!(parts.next(), Some("READY"), "unexpected output: {line}");
+        let port = parts.next().and_then(|p| p.parse().ok()).expect("port");
+        let fingerprint = parts.next().unwrap_or_default().to_string();
+        let key_file = PathBuf::from(parts.next().unwrap_or_default());
+        Self {
+            child,
+            port,
+            fingerprint,
+            key_file,
+            root,
+            _keys: keys,
+        }
+    }
+
+    pub fn params(&self, pinned: bool) -> ConnectParams {
+        ConnectParams {
+            server_id: "test-sftp".into(),
+            key_path: String::new(),
+            proxy: None,
+            host: "127.0.0.1".into(),
+            port: self.port,
+            user: USER.into(),
+            password: PASSWORD.into(),
+            encryption: Encryption::Sftp,
+            pinned_fingerprint: pinned.then(|| self.fingerprint.clone()),
+            start_folder: String::new(),
+        }
+    }
+
+    pub fn write_file(&self, relative: &str, contents: &[u8]) {
+        let path = self.root.path().join(relative);
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).expect("create folders");
+        }
+        std::fs::write(path, contents).expect("write file");
+    }
+}
+
+impl Drop for SftpTestServer {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();

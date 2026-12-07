@@ -1,4 +1,4 @@
-export type Encryption = "ftps" | "plain";
+export type Encryption = "ftps" | "plain" | "sftp";
 
 export interface ServerTab {
   id: string;

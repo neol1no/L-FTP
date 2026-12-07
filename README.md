@@ -25,7 +25,7 @@
 [![Stargazers][stars-shield]][stars-url]
 [![Issues][issues-shield]][issues-url]
 
-An open-source FTP and FTPS desktop client with a two-pane file view, a transfer queue, an FTP console and a local terminal. Built with Tauri 2, React and Rust. Windows 10 and 11 first.
+An open-source FTP, FTPS and SFTP desktop client with a two-pane file view, a transfer queue, an FTP console and a local terminal. Built with Tauri 2, React and Rust. Windows 10 and 11 first.
 
 <p align="center">
   <img alt="The L-FTP main window with a local folder on the left, a server folder on the right and the FTP console below" src=".github/assets/screenshot.png" width="100%">
@@ -36,6 +36,7 @@ An open-source FTP and FTPS desktop client with a two-pane file view, a transfer
 ## Features
 
 - Saved servers. Passwords are kept in the Windows Credential Manager and never written to files or logs.
+- SFTP over SSH, with password or private key login. The host key is shown with its SHA-256 fingerprint and trusted per host and port, and the app asks again if it changes. SFTP connections can go through a SOCKS5 or HTTP proxy. FTP and FTPS cannot, because FTP opens extra connections a proxy cannot follow.
 - Explicit FTPS by default, and plain FTP with a per-server confirmation and a warning badge.
 - Certificate checks. An untrusted certificate shows its host, issuer, expiry and SHA-256 fingerprint. Trust is stored per host and port, and the app asks again if the fingerprint changes. It never falls back to plain FTP.
 - Passive mode with EPSV, falling back to PASV. Listings use MLSD, falling back to LIST.
@@ -59,7 +60,7 @@ An open-source FTP and FTPS desktop client with a two-pane file view, a transfer
 
 - [Tauri 2](https://v2.tauri.app)
 - [React](https://react.dev) and TypeScript
-- Rust, with [suppaftp](https://github.com/veeso/suppaftp), Tokio and rustls
+- Rust, with [suppaftp](https://github.com/veeso/suppaftp), [russh](https://github.com/Eugeny/russh), Tokio and rustls
 - [xterm.js](https://xtermjs.org) and [portable-pty](https://github.com/wezterm/wezterm/tree/main/pty) for the terminal
 
 ## Install
@@ -91,7 +92,7 @@ The Rust integration tests start local FTP servers with Python. Install the test
 
 ```sh
 python -m venv .venv
-.venv/Scripts/python -m pip install pyftpdlib pyOpenSSL
+.venv/Scripts/python -m pip install pyftpdlib pyOpenSSL asyncssh
 ```
 
 The tests use `.venv` when it exists. Set `FTP_TEST_PYTHON` to use another interpreter. The terminal tests need PowerShell.

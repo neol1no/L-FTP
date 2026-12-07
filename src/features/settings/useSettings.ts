@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "lftp",
   customThemes: [],
   bookmarks: [],
+  proxy: { kind: "none", host: "", port: 1080 },
   defaultEncryption: "ftps",
   reconnectAutomatically: true,
   keepAliveSeconds: 60,

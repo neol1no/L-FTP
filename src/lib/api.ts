@@ -11,6 +11,8 @@ export interface SavedServer {
   encryption: Encryption;
   startFolder: string;
   group: string;
+  /** A private key file to log in with, for SFTP. */
+  keyPath: string;
   plainFtpConfirmed: boolean;
   hasPassword: boolean;
 }
@@ -24,6 +26,8 @@ export interface ServerInput {
   encryption: Encryption;
   startFolder: string;
   group: string;
+  /** A private key file to log in with, for SFTP. */
+  keyPath: string;
   plainFtpConfirmed: boolean;
 }
 
@@ -181,6 +185,12 @@ export interface Place {
 
 export type ExistingFilePolicy = "ask" | "overwrite" | "skip" | "keepBoth";
 
+export interface Proxy {
+  kind: "none" | "socks5" | "http";
+  host: string;
+  port: number;
+}
+
 export interface Bookmark {
   id: string;
   name: string;
@@ -199,6 +209,7 @@ export interface Settings {
   concurrentTransfers: number;
   existingFile: ExistingFilePolicy;
   bookmarks: Bookmark[];
+  proxy: Proxy;
   resumeTransfers: boolean;
   showHiddenFiles: boolean;
   speedLimitKbps: number;

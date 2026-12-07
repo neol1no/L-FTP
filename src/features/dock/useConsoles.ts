@@ -11,11 +11,15 @@ interface ConsoleState {
 
 function openingLines(session: OpenSession): ConsoleLine[] {
   const { server } = session;
-  const encrypted = server.encryption === "ftps";
+  const encrypted = server.encryption !== "plain";
   const lines: ConsoleLine[] = [
     {
       text: `Connected to ${server.host}:${String(server.port)}, ${
-        encrypted ? "encrypted with TLS" : "not encrypted"
+        server.encryption === "sftp"
+          ? "over SFTP"
+          : encrypted
+            ? "encrypted with TLS"
+            : "not encrypted"
       }`,
       tone: encrypted ? "success" : "warning",
     },

@@ -31,6 +31,8 @@ keyring = "4"
 portable-pty = "0.9"
 roxmltree = "0.21"
 uuid = { version = "1", features = ["v4"] }
+russh = { version = "0.66.1", default-features = false, features = ["ring", "flate2", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-ecdh", "key-ecdsa", "key-rsa", "key-encryption"] }
+russh-sftp = "4.0.0"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [

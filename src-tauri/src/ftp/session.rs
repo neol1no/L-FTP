@@ -8,6 +8,7 @@ use suppaftp::{FtpError, Mode};
 use tokio::net::lookup_host;
 use tokio::time::timeout;
 
+use super::file_io::{Finished, Reply, Signal};
 use super::listing::{parse_listing, ListFormat};
 use super::tls::{client_config, RejectedCertificate, TlsTarget};
 use super::validate::{sanitize_display, validate_command_argument};
@@ -26,6 +27,10 @@ const UNSUPPORTED_COMMAND_CODES: [u32; 4] = [500, 501, 502, 522];
 pub struct ConnectParams {
     /// The saved server these parameters belong to.
     pub server_id: String,
+    /// A private key file for SFTP, used instead of the password when set.
+    pub key_path: String,
+    /// Only SFTP goes through it. FTP data connections cannot.
+    pub proxy: Option<super::proxy::Proxy>,
     pub host: String,
     pub port: u16,
     pub user: String,
@@ -42,7 +47,7 @@ pub struct Directory {
     pub listing: Listing,
 }
 
-pub struct FtpSession {
+pub struct FtpClient {
     pub(super) stream: AsyncRustlsFtpStream,
     mode: Mode,
     use_mlsd: bool,
@@ -155,7 +160,7 @@ async fn secure(
     }
 }
 
-impl FtpSession {
+impl FtpClient {
     pub async fn connect(params: ConnectParams) -> Result<Self, AppError> {
         let mut stream = open_control_connection(&params.host, params.port).await?;
         if params.encryption == Encryption::Ftps {
@@ -312,6 +317,127 @@ impl FtpSession {
 
     pub async fn disconnect(&mut self) {
         let _ = self.stream.quit().await;
+    }
+}
+
+/// One connection to a server, over FTP or SFTP. Everything the app does with
+/// a server goes through this, so the two protocols look the same to the rest of it.
+pub enum FtpSession {
+    Ftp(FtpClient),
+    Sftp(super::sftp::SftpClient),
+}
+
+macro_rules! forward {
+    ($self:ident, $client:ident => $call:expr) => {
+        match $self {
+            FtpSession::Ftp($client) => $call,
+            FtpSession::Sftp($client) => $call,
+        }
+    };
+}
+
+impl FtpSession {
+    pub async fn connect(params: ConnectParams) -> Result<Self, AppError> {
+        if params.encryption == Encryption::Sftp {
+            Ok(Self::Sftp(super::sftp::SftpClient::connect(&params).await?))
+        } else {
+            Ok(Self::Ftp(FtpClient::connect(params).await?))
+        }
+    }
+
+    pub fn set_rate_limit(&mut self, bytes_per_second: u64) {
+        forward!(self, client => client.set_rate_limit(bytes_per_second));
+    }
+
+    /// The server's greeting, cleaned for display. SFTP has none.
+    pub fn welcome(&self) -> Option<&str> {
+        match self {
+            Self::Ftp(client) => client.welcome(),
+            Self::Sftp(_) => None,
+        }
+    }
+
+    pub async fn change_directory(&mut self, path: &str) -> Result<(), AppError> {
+        forward!(self, client => client.change_directory(path).await)
+    }
+
+    pub async fn working_directory(&mut self) -> Result<String, AppError> {
+        match self {
+            Self::Ftp(client) => client.working_directory().await,
+            Self::Sftp(client) => Ok(client.working_directory()),
+        }
+    }
+
+    pub async fn list_directory(&mut self, path: Option<&str>) -> Result<Directory, AppError> {
+        forward!(self, client => client.list_directory(path).await)
+    }
+
+    pub async fn list_path(&mut self, path: Option<&str>) -> Result<Listing, AppError> {
+        forward!(self, client => client.list_path(path).await)
+    }
+
+    pub async fn ping(&mut self) -> Result<Duration, AppError> {
+        forward!(self, client => client.ping().await)
+    }
+
+    pub async fn disconnect(&mut self) {
+        forward!(self, client => client.disconnect().await);
+    }
+
+    pub async fn file_size(&mut self, path: &str) -> Result<Option<u64>, AppError> {
+        forward!(self, client => client.file_size(path).await)
+    }
+
+    pub async fn make_directory(&mut self, path: &str) -> Result<(), AppError> {
+        forward!(self, client => client.make_directory(path).await)
+    }
+
+    pub async fn remove_directory(&mut self, path: &str) -> Result<(), AppError> {
+        forward!(self, client => client.remove_directory(path).await)
+    }
+
+    pub async fn remove_file(&mut self, path: &str) -> Result<(), AppError> {
+        forward!(self, client => client.remove_file(path).await)
+    }
+
+    pub async fn rename(&mut self, from: &str, to: &str) -> Result<(), AppError> {
+        forward!(self, client => client.rename(from, to).await)
+    }
+
+    pub async fn change_mode(&mut self, path: &str, mode: u16) -> Result<(), AppError> {
+        forward!(self, client => client.change_mode(path, mode).await)
+    }
+
+    pub async fn download(
+        &mut self,
+        remote: &str,
+        part: &std::path::Path,
+        resume_from: u64,
+        signal: &mut tokio::sync::watch::Receiver<Signal>,
+        progress: &mut (impl FnMut(u64) + Send),
+    ) -> Result<Finished, AppError> {
+        forward!(self, client => client.download(remote, part, resume_from, signal, progress).await)
+    }
+
+    pub async fn upload(
+        &mut self,
+        local: &std::path::Path,
+        remote: &str,
+        resume_from: u64,
+        signal: &mut tokio::sync::watch::Receiver<Signal>,
+        progress: &mut (impl FnMut(u64) + Send),
+    ) -> Result<Finished, AppError> {
+        forward!(self, client => client.upload(local, remote, resume_from, signal, progress).await)
+    }
+
+    /// Sends one FTP command as given. Only FTP has such commands.
+    pub async fn send_raw(&mut self, command: &str) -> Result<Reply, AppError> {
+        match self {
+            Self::Ftp(client) => client.send_raw(command).await,
+            Self::Sftp(_) => Err(AppError::InvalidInput(
+                "Raw commands are an FTP feature and are not available over SFTP.".into(),
+            )),
+        }
     }
 }
 

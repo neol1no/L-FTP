@@ -147,6 +147,13 @@ pub async fn connect(
     }
     let params = ConnectParams {
         server_id: server.id.clone(),
+        key_path: server.key_path.clone(),
+        proxy: state
+            .settings
+            .load()
+            .ok()
+            .map(|settings| settings.proxy)
+            .filter(|_| server.encryption == Encryption::Sftp),
         pinned_fingerprint: state.trust.fingerprint(&server.host, server.port)?,
         password: resolve_password(&server, password)?,
         host: server.host.clone(),

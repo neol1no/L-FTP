@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Connect with SFTP. Log in with a password or a private key file, and trust the server's host key the first time you connect. Most things work the same as with FTP, including the transfer queue, resuming, search, permissions and editing. FTP commands in the console are not available over SFTP.
+- Send SFTP connections through a SOCKS5 or HTTP proxy, set in Settings.
 - Limit the transfer speed and choose how often a transfer retries after a lost connection.
 - Unfinished transfers are saved when the app closes. When you connect to the server again you can resume or discard them.
 - Hide dot files with the eye button or in Settings, and filter names with wildcards such as `*.log`.
@@ -9,7 +11,7 @@
 - Change permissions on a server from the right-click menu.
 - Edit a server file in your default program. It is uploaded again each time you save.
 - Bookmark folders and open them from the sidebar. Put servers into groups.
-- Import your servers from FileZilla in Settings. Passwords are not copied.
+- Import your servers from FileZilla in Settings, including SFTP sites. Passwords are not copied.
 - Compare the two panes. Files that exist only on one side, or differ in size, get a tag.
 - The console log shows times and can be copied.
 

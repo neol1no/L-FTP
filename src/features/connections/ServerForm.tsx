@@ -5,7 +5,11 @@ import type { SavedServer, ServerInput } from "../../lib/api";
 import type { Encryption } from "../../lib/workspace";
 import styles from "./ServerForm.module.css";
 
-const DEFAULT_PORT = 21;
+const DEFAULT_PORTS: Record<Encryption, number> = {
+  ftps: 21,
+  plain: 21,
+  sftp: 22,
+};
 
 interface ServerFormProps {
   server: SavedServer | null;
@@ -29,13 +33,16 @@ export function ServerForm({
 }: ServerFormProps) {
   const [name, setName] = useState(server?.name ?? "");
   const [host, setHost] = useState(server?.host ?? defaults.host);
-  const [port, setPort] = useState(String(server?.port ?? DEFAULT_PORT));
+  const [port, setPort] = useState(
+    String(server?.port ?? DEFAULT_PORTS[defaults.encryption]),
+  );
   const [user, setUser] = useState(server?.user ?? "");
   const [password, setPassword] = useState("");
   const [encryption, setEncryption] = useState<Encryption>(
     server?.encryption ?? defaults.encryption,
   );
   const [startFolder, setStartFolder] = useState(server?.startFolder ?? "");
+  const [keyPath, setKeyPath] = useState(server?.keyPath ?? "");
   const [group, setGroup] = useState(server?.group ?? "");
   const [plainConfirmed, setPlainConfirmed] = useState(
     server?.plainFtpConfirmed ?? false,
@@ -68,6 +75,7 @@ export function ServerForm({
         encryption,
         startFolder,
         group,
+        keyPath: encryption === "sftp" ? keyPath : "",
         plainFtpConfirmed: encryption === "plain" && plainConfirmed,
       },
       password === "" ? null : password,
@@ -140,13 +148,32 @@ export function ServerForm({
           className={styles.select}
           value={encryption}
           onChange={(event) => {
-            setEncryption(event.target.value === "plain" ? "plain" : "ftps");
+            const next = event.target.value;
+            const chosen =
+              next === "plain" || next === "sftp" ? next : ("ftps" as const);
+            // Keep the standard port in step unless the user typed another.
+            if (port === String(DEFAULT_PORTS[encryption])) {
+              setPort(String(DEFAULT_PORTS[chosen]));
+            }
+            setEncryption(chosen);
           }}
         >
           <option value="ftps">FTPS, explicit (recommended)</option>
           <option value="plain">Plain FTP, not encrypted</option>
+          <option value="sftp">SFTP, over SSH</option>
         </select>
       </div>
+      {encryption === "sftp" ? (
+        <Field
+          label="Private key file"
+          value={keyPath}
+          onChange={(event) => {
+            setKeyPath(event.target.value);
+          }}
+          placeholder="C:\Users\you\.ssh\id_ed25519"
+          hint="Optional. When set, the password above is the key's passphrase."
+        />
+      ) : null}
       {encryption === "plain" ? (
         <div className={styles.warning} role="alert">
           <p>

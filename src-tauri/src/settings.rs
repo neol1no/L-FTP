@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use crate::error::AppError;
+use crate::ftp::proxy::Proxy;
 use crate::servers::json_file;
 
 pub const MIN_CONCURRENT_TRANSFERS: u8 = 1;
@@ -94,6 +95,8 @@ pub struct Settings {
     pub theme: String,
     pub custom_themes: Vec<CustomTheme>,
     pub bookmarks: Vec<Bookmark>,
+    /// Used for SFTP connections.
+    pub proxy: Proxy,
     pub default_encryption: DefaultEncryption,
     pub reconnect_automatically: bool,
     pub keep_alive_seconds: u16,
@@ -122,6 +125,7 @@ impl Default for Settings {
             theme: "lftp".into(),
             custom_themes: Vec::new(),
             bookmarks: Vec::new(),
+            proxy: Proxy::default(),
             default_encryption: DefaultEncryption::Ftps,
             reconnect_automatically: true,
             keep_alive_seconds: 60,
@@ -214,6 +218,7 @@ impl Settings {
         for theme in &self.custom_themes {
             theme.validate()?;
         }
+        self.proxy.validate()?;
         if self.bookmarks.len() > MAX_BOOKMARKS {
             return Err(invalid("There are too many bookmarks."));
         }

@@ -6,10 +6,10 @@ use std::time::{Duration, Instant};
 
 use suppaftp::FtpError;
 use tokio::fs::{File, OpenOptions};
-use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeekExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::watch;
 
-use super::session::{is_unsupported, map_ftp_error, FtpSession};
+use super::session::{is_unsupported, map_ftp_error, FtpClient};
 use super::validate::validate_command_argument;
 use crate::error::AppError;
 
@@ -32,14 +32,14 @@ pub enum Finished {
     Interrupted(Signal),
 }
 
-fn local_error(path: &Path, error: &std::io::Error) -> AppError {
+pub(super) fn local_error(path: &Path, error: &std::io::Error) -> AppError {
     AppError::Local {
         path: path.display().to_string(),
         reason: error.to_string(),
     }
 }
 
-fn network_error(error: &std::io::Error) -> AppError {
+pub(super) fn network_error(error: &std::io::Error) -> AppError {
     AppError::Network(format!("The transfer was interrupted: {error}"))
 }
 
@@ -49,7 +49,7 @@ fn argument(path: &str) -> Result<&str, AppError> {
 }
 
 /// Applies the latest request, treating a dropped sender as a cancel.
-fn requested(signal: &mut watch::Receiver<Signal>) -> Signal {
+pub(super) fn requested(signal: &mut watch::Receiver<Signal>) -> Signal {
     if signal.has_changed().is_err() {
         return Signal::Cancel;
     }
@@ -57,7 +57,7 @@ fn requested(signal: &mut watch::Receiver<Signal>) -> Signal {
 }
 
 /// Sleeps long enough that `moved` bytes since `started` do not exceed `limit` bytes per second.
-async fn pace(limit: u64, started: Instant, moved: u64) {
+pub(super) async fn pace(limit: u64, started: Instant, moved: u64) {
     if limit == 0 {
         return;
     }
@@ -67,7 +67,7 @@ async fn pace(limit: u64, started: Instant, moved: u64) {
     }
 }
 
-impl FtpSession {
+impl FtpClient {
     /// Size of a remote file, or None when the server has no such file.
     ///
     /// Some servers do not implement `SIZE` and answer 500 or 502. For those
@@ -185,50 +185,12 @@ impl FtpSession {
             }
         };
 
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(offset == 0)
-            .open(part)
-            .await
-            .map_err(|error| local_error(part, &error))?;
-        file.set_len(offset)
-            .await
-            .map_err(|error| local_error(part, &error))?;
-        file.seek(SeekFrom::Start(offset))
-            .await
-            .map_err(|error| local_error(part, &error))?;
-
-        progress(offset);
-        let (started, first) = (Instant::now(), offset);
-        let mut buffer = vec![0_u8; CHUNK_SIZE];
-        loop {
-            let stop = requested(signal);
-            if stop != Signal::Run {
-                file.flush()
-                    .await
-                    .map_err(|error| local_error(part, &error))?;
-                return Ok(Finished::Interrupted(stop));
-            }
-            let read = tokio::select! {
-                read = stream.read(&mut buffer) => read.map_err(|error| network_error(&error))?,
-                _ = signal.changed() => continue,
-            };
-            if read == 0 {
-                break;
-            }
-            file.write_all(&buffer[..read])
-                .await
-                .map_err(|error| local_error(part, &error))?;
-            offset += read as u64;
-            progress(offset);
-            pace(self.rate_limit, started, offset - first).await;
+        let finished =
+            receive(&mut stream, part, offset, self.rate_limit, signal, progress).await?;
+        if matches!(finished, Finished::Completed { .. }) {
+            stream.finish().await.map_err(map_ftp_error)?;
         }
-        file.flush()
-            .await
-            .map_err(|error| local_error(part, &error))?;
-        stream.finish().await.map_err(map_ftp_error)?;
-        Ok(Finished::Completed { bytes: offset })
+        Ok(finished)
     }
 
     /// Uploads `local` to `remote`, continuing at `resume_from` when the
@@ -242,11 +204,7 @@ impl FtpSession {
         progress: &mut (impl FnMut(u64) + Send),
     ) -> Result<Finished, AppError> {
         let remote = argument(remote)?;
-        let mut file = File::open(local)
-            .await
-            .map_err(|error| local_error(local, &error))?;
-        let total = file
-            .metadata()
+        let total = tokio::fs::metadata(local)
             .await
             .map_err(|error| local_error(local, &error))?
             .len();
@@ -264,48 +222,127 @@ impl FtpSession {
                 Err(error) => return Err(map_ftp_error(error)),
             }
         };
-        file.seek(SeekFrom::Start(offset))
+        let finished = send(
+            &mut stream,
+            local,
+            offset,
+            self.rate_limit,
+            signal,
+            progress,
+        )
+        .await?;
+        if matches!(finished, Finished::Completed { .. }) {
+            stream.finish().await.map_err(map_ftp_error)?;
+        }
+        Ok(finished)
+    }
+}
+
+/// Writes what `stream` delivers into `part`, starting at `offset`.
+pub(super) async fn receive(
+    stream: &mut (impl AsyncRead + Unpin),
+    part: &Path,
+    mut offset: u64,
+    rate_limit: u64,
+    signal: &mut watch::Receiver<Signal>,
+    progress: &mut (impl FnMut(u64) + Send),
+) -> Result<Finished, AppError> {
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(offset == 0)
+        .open(part)
+        .await
+        .map_err(|error| local_error(part, &error))?;
+    file.set_len(offset)
+        .await
+        .map_err(|error| local_error(part, &error))?;
+    file.seek(SeekFrom::Start(offset))
+        .await
+        .map_err(|error| local_error(part, &error))?;
+
+    progress(offset);
+    let (started, first) = (Instant::now(), offset);
+    let mut buffer = vec![0_u8; CHUNK_SIZE];
+    loop {
+        let stop = requested(signal);
+        if stop != Signal::Run {
+            file.flush()
+                .await
+                .map_err(|error| local_error(part, &error))?;
+            return Ok(Finished::Interrupted(stop));
+        }
+        let read = tokio::select! {
+            read = stream.read(&mut buffer) => read.map_err(|error| network_error(&error))?,
+            _ = signal.changed() => continue,
+        };
+        if read == 0 {
+            break;
+        }
+        file.write_all(&buffer[..read])
+            .await
+            .map_err(|error| local_error(part, &error))?;
+        offset += read as u64;
+        progress(offset);
+        pace(rate_limit, started, offset - first).await;
+    }
+    file.flush()
+        .await
+        .map_err(|error| local_error(part, &error))?;
+    Ok(Finished::Completed { bytes: offset })
+}
+
+/// Copies `local`, from `offset` on, into `stream`.
+pub(super) async fn send(
+    stream: &mut (impl AsyncWrite + Unpin),
+    local: &Path,
+    mut offset: u64,
+    rate_limit: u64,
+    signal: &mut watch::Receiver<Signal>,
+    progress: &mut (impl FnMut(u64) + Send),
+) -> Result<Finished, AppError> {
+    let mut file = File::open(local)
+        .await
+        .map_err(|error| local_error(local, &error))?;
+    file.seek(SeekFrom::Start(offset))
+        .await
+        .map_err(|error| local_error(local, &error))?;
+    progress(offset);
+    let (started, first) = (Instant::now(), offset);
+    let mut buffer = vec![0_u8; CHUNK_SIZE];
+    loop {
+        let stop = requested(signal);
+        if stop != Signal::Run {
+            return Ok(Finished::Interrupted(stop));
+        }
+        let read = file
+            .read(&mut buffer)
             .await
             .map_err(|error| local_error(local, &error))?;
-
-        progress(offset);
-        let (started, first) = (Instant::now(), offset);
-        let mut buffer = vec![0_u8; CHUNK_SIZE];
+        if read == 0 {
+            break;
+        }
+        let write = stream.write_all(&buffer[..read]);
+        tokio::pin!(write);
         loop {
-            let stop = requested(signal);
-            if stop != Signal::Run {
-                return Ok(Finished::Interrupted(stop));
-            }
-            let read = file
-                .read(&mut buffer)
-                .await
-                .map_err(|error| local_error(local, &error))?;
-            if read == 0 {
-                break;
-            }
-            let write = stream.write_all(&buffer[..read]);
-            tokio::pin!(write);
-            loop {
-                tokio::select! {
-                    written = &mut write => {
-                        written.map_err(|error| network_error(&error))?;
-                        break;
-                    }
-                    _ = signal.changed() => {
-                        let stop = requested(signal);
-                        if stop != Signal::Run {
-                            return Ok(Finished::Interrupted(stop));
-                        }
+            tokio::select! {
+                written = &mut write => {
+                    written.map_err(|error| network_error(&error))?;
+                    break;
+                }
+                _ = signal.changed() => {
+                    let stop = requested(signal);
+                    if stop != Signal::Run {
+                        return Ok(Finished::Interrupted(stop));
                     }
                 }
             }
-            offset += read as u64;
-            progress(offset);
-            pace(self.rate_limit, started, offset - first).await;
         }
-        stream.finish().await.map_err(map_ftp_error)?;
-        Ok(Finished::Completed { bytes: offset })
+        offset += read as u64;
+        progress(offset);
+        pace(rate_limit, started, offset - first).await;
     }
+    Ok(Finished::Completed { bytes: offset })
 }
 
 /// A reply line from the server, as shown in the console.
@@ -315,7 +352,7 @@ pub struct Reply {
     pub text: String,
 }
 
-impl FtpSession {
+impl FtpClient {
     /// Sends one command exactly as given and returns whatever the server
     /// answers, including error replies.
     pub async fn send_raw(&mut self, command: &str) -> Result<Reply, AppError> {
