@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
 - Connect with SFTP. Log in with a password or a private key file, and trust the server's host key the first time you connect. Most things work the same as with FTP, including the transfer queue, resuming, search, permissions and editing. FTP commands in the console are not available over SFTP.
 - Send SFTP connections through a SOCKS5 or HTTP proxy, set in Settings.
