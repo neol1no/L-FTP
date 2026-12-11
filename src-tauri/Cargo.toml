@@ -35,7 +35,7 @@ russh = { version = "0.66.1", default-features = false, features = ["ring", "fla
 russh-sftp = "4.0.0"
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Storage_FileSystem",
   "Win32_System_Com",
